@@ -1,9 +1,10 @@
 # PakMap
 
-**A fully offline, lightweight car navigator for old Android head units** — built for a
+**An offline-first, lightweight car navigator for old Android head units** — built for a
 Honda Civic 2021 (Pakistan) infotainment unit running **Android 6, 750 MB RAM, no Play Store,
 no internet**. 3D map with buildings, GTA-style chase camera, a driver's-seat view, voice
-guidance, speed-limit warnings, offline search and routing for all of Pakistan.
+guidance, speed-limit warnings, offline search and routing for all of Pakistan — plus an
+optional **online map** (free, updated weekly) when the head unit has Wi-Fi.
 
 Everything runs on the head unit itself. No account, no Google services, no tracking.
 
@@ -21,9 +22,9 @@ Everything runs on the head unit itself. No account, no Google services, no trac
 - [Screenshots](#screenshots)
 - [Capabilities](#capabilities)
 - [Requirements](#requirements)
-- [Installing in the car](#installing-in-the-car)
+- [Installing in the car](#installing-in-the-car) · [Online mode — no map files needed](#online-mode--no-map-files-needed)
 - [Using PakMap](#using-pakmap)
-- [Settings](#settings)
+- [Settings](#settings) · full reference: **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)**
 - [Head-unit tools](#head-unit-tools)
 - [Building the app](#building-the-app)
 - [Building the maps](#building-the-maps) (base map, 3D buildings, search, routing) · [Other countries](#other-countries)
@@ -38,6 +39,10 @@ Everything runs on the head unit itself. No account, no Google services, no trac
 > README has a ready-to-paste prompt for an AI coding agent (Claude Code or similar) in
 > **[docs/AI_PROMPTS.md](docs/AI_PROMPTS.md)** — paste it, fill in your country, and the agent
 > does the job and checks the result. See [Let an AI agent do it](#let-an-ai-agent-do-it).
+
+> 🌐 **No map files? Just install the APK and connect Wi-Fi** (e.g. your phone's hotspot): with
+> the default *Auto* map source PakMap downloads the map automatically and caches it.
+> See [Online mode](#online-mode--no-map-files-needed).
 
 > 📦 **Want the ready-made Pakistan data set** (map, 3D buildings, search, routing — ~1.7 GB)?
 > Email **[salman@xhack.io](mailto:salman@xhack.io)** and I will send it to you.
@@ -119,7 +124,14 @@ unit (1024 × 600, 160 dpi, Android 6), driving simulated routes on real roads i
 
 ### Map & display
 - **Offline vector map of all of Pakistan** (OpenStreetMap), crisp at 160 dpi, day and night
-  themes with calm, eye-friendly colours; **auto night** from sunrise/sunset at your position.
+  themes with calm, eye-friendly colours (bluish dark at night); **auto night** from
+  sunrise/sunset at your position.
+- **Online map (optional)** — Settings → Map → *Map source*: **Auto** (offline map, or online
+  when none is installed), **Offline**, or **Online**. Uses **OpenFreeMap** (free, no account
+  or key, OpenStreetMap refreshed weekly) with the same day/night colours as the offline map
+  and 3D buildings; your offline 3D-buildings file is drawn on top when installed. Tiles are
+  cached (size adjustable), so areas already seen keep working without internet; newer map
+  data is picked up automatically.
 - **3D buildings for the whole country** — 52.8 million footprints from Overture Maps (Google
   Open Buildings + Microsoft + OSM), drawn right up to the road edge; fuel stations and car
   parks are kept clear.
@@ -131,9 +143,11 @@ unit (1024 × 600, 160 dpi, Android 6), driving simulated routes on real roads i
 - **The car** — a real 3D Civic Type R model rendered to sprites (rear view in 3D, top view in
   2D), sized to the road and growing/shrinking with zoom.
 - **Smart zoom** — close when slow or stopped, smoothly further out as speed rises (and back),
-  in calm steps so the 3D map isn't re-rendered constantly.
-- **Recenter** — always-visible button; after panning, the map also returns to the car by
-  itself while driving (time configurable).
+  in calm steps so the 3D map isn't re-rendered constantly. While you zoom, a readout shows
+  the magnification and level (**2× · zoom 19.0**, **1× AUTO** at the automatic zoom).
+- **Recenter** — always-visible button; returns to the automatic zoom (or keeps your zoom —
+  your choice in Settings); after panning, the map also returns to the car by itself while
+  driving (time configurable).
 - **Gestures** — drag, pinch zoom, two-finger rotate, mouse wheel; the camera never fights you.
 - **GTA-style radar** — round mini-map (bottom-left): roads around you, heading-up, your route
   in violet, the destination as a waypoint pin (on the rim, pointing at it, when far away).
@@ -155,15 +169,20 @@ unit (1024 × 600, 160 dpi, Android 6), driving simulated routes on real roads i
 ### Speed warnings
 - Red frame + escalating beeps: every 10 s up to 10 km/h over, 5 s when 10–20 over, 2 s
   beyond (all adjustable), and spoken **"Speed limit 70. Slow down!"** every 5 s (on/off).
+- **Built-in voice** — the warning is spoken by PakMap's own recorded voice, so it works on
+  head units **without a text-to-speech engine** (many Android 6 units have none, and then you
+  would only hear beeps). Settings → Speed alerts → *Use PakMap's own voice*.
 - Tolerance setting (warn only above the limit by N km/h); sound never freezes the screen.
 
 ### Search & places
-- **Offline search** of 149,000 places: cities, towns, villages, areas, roads, shops,
+- **Offline search** of 310,000 places: cities, towns, villages, areas, roads, shops,
   restaurants, banks, hospitals, mosques… **nearest first, then further**; a city name typed
   exactly still shows the city first. Coordinates (`33.71, 73.06`) work too.
 - **Places panel** — tap types (Fuel, Food, Hotels, Hospitals, Pharmacy, ATM/Bank, Police,
-  Mosques, Parking, Car service, Markets): they are highlighted on the map, shown as tappable
-  badges, and listed nearest first; tap one to drive there.
+  Mosques, Parking, Car service, Markets, Shops): the map zooms out to show the nearest ones
+  around you as tappable badges, and they are listed nearest first; tap one to drive there.
+  Places come from OpenStreetMap **and Overture Maps Places** (Meta, Microsoft, Foursquare…),
+  merged and de-duplicated.
 - **Home / Work** shortcuts; long-press anywhere on the map to drive there or save it.
 
 ### Navigation
@@ -209,7 +228,7 @@ unit (1024 × 600, 160 dpi, Android 6), driving simulated routes on real roads i
 | RAM | 750 MB+ (uses ~40 MB) |
 | Storage | ~2 GB for all of Pakistan (map, 3D buildings, search, routing) |
 | GPS | Built-in GPS (no Google Play Services needed) |
-| Internet | Not needed |
+| Internet | Not needed (optional: Wi-Fi / phone hotspot for the online map) |
 
 Tested target: **Faurecia-Coagent CA9001-WL** (Allwinner T3, Android 6.0.1) in a Honda Civic 2021.
 
@@ -234,7 +253,7 @@ Tested target: **Faurecia-Coagent CA9001-WL** (Allwinner T3, Android 6.0.1) in a
    │   ├── pakistan.map              (roads, places — ~190 MB)
    │   └── pakistan-buildings.map    (3D buildings — ~1.3 GB, optional)
    ├── search/
-   │   └── pakistan-search.db        (~26 MB)
+   │   └── pakistan-search.db        (~65 MB)
    └── routing/
        └── segments4/*.rd5           (13 files, ~165 MB)
    ```
@@ -252,6 +271,37 @@ places are kept.
 
 ---
 
+## Online mode — no map files needed
+
+PakMap works **without any map files** when the head unit has internet (Wi-Fi, or your phone's
+hotspot). With the default map source **Auto**, if no offline map is found the app **downloads
+the map automatically** from [OpenFreeMap](https://openfreemap.org) (free, no account or key,
+OpenStreetMap data refreshed about weekly) and keeps it in a cache — so places you have driven
+keep working when the connection drops.
+
+**Quickest start:** install the APK → connect the head unit to Wi-Fi → open PakMap. That's it.
+
+| Settings → Map → *Map source* | Behaviour |
+|---|---|
+| **Auto** (default) | Offline map if installed, otherwise the online map (downloaded automatically) |
+| **Offline** | Only files from the USB stick / SD card / internal storage; no internet use at all |
+| **Online** | Always the online map; your offline 3D-buildings file is still drawn on top |
+
+- Same day/night colours and 3D buildings as the offline map; newer map data is picked up by
+  itself, no update needed.
+- **Online map storage** (Settings → Map, default 500 MB) caps the tile cache; oldest tiles
+  are dropped first.
+- No internet and nothing cached yet: PakMap uses the offline map if there is one, otherwise it
+  asks you to connect and reopen.
+- For the **full experience** keep the offline files too: search and the Places panel need
+  `search/*.db`, turn-by-turn needs `routing/`, and the radar, speed-limit sign and
+  keep-on-road need the offline `.map`. Pakistan has few buildings online, so the
+  `*-buildings.map` overlay is what makes the city 3D.
+
+Details (how loading, caching and fallback work, privacy): [docs/CONFIGURATION.md §2](docs/CONFIGURATION.md#2-map-source-offline-online-automatic).
+
+---
+
 ## Using PakMap
 
 | Control | Where | What it does |
@@ -259,8 +309,8 @@ places are kept.
 | 🔍 | top right | Search places; Home / Work |
 | ⛽ | top right | Places panel (types to highlight, nearest list) |
 | ⚙ | top right | Settings |
-| ◎ | right column | Back to the car (dimmed when already following; tap resets zoom) |
-| + / − | right column | Zoom (while following, sets the follow zoom) |
+| ◎ | right column | Back to the car (dimmed when already following); back to automatic zoom unless turned off in Settings |
+| + / − | right column | Zoom (while following, sets the follow zoom); shows **2× · zoom 19.0** while zooming |
 | 3D / FPP / 2D | right column | Cycle camera views |
 | ☀ / ☾ | right column | Day / night colours |
 | Speedometer | bottom left | Tap: trip meter |
@@ -275,17 +325,18 @@ mutes voice, ✕ ends navigation. Arrival is announced and the route clears itse
 
 ## Settings
 
-Every value is configurable; nothing important is hard-coded.
+Every value is configurable; nothing important is hard-coded. Settings are grouped in tabs
+(left rail) so any setting is two taps away. Defaults, ranges, storage keys, data folders and
+build options for everything: **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)**.
 
-| Section | Settings |
+| Tab | Settings |
 |---|---|
 | Speed alerts | warn on/off · tolerance (km/h) · beep on/off · beep interval up to 10 / 10–20 / over 20 km/h over · spoken warning on/off · voice interval · use signed limits from the map |
-| Default speed limits | motorway · national highway · ramps · main roads · secondary · local · residential · service · living streets |
+| Speed limits | motorway · national highway · ramps · main roads · secondary · local · residential · service · living streets |
 | Navigation | voice guidance · re-route automatically · avoid tolls · avoid motorways |
-| Map | default view (3D / Driver seat / 2D) · night colours (Auto / Day / Night) · auto-return to car after N s · 3D buildings · keep the car on the road · radar mini-map · map text size |
+| Map | map source (Auto / Offline / Online) · online map storage (MB) · default view (3D / Driver seat / 2D) · night colours (Auto / Day / Night) · auto-return to car after N s · ◎ returns to automatic zoom · 3D buildings · keep the car on the road · radar mini-map · map text size |
 | Trips | record trips automatically |
-| Head unit | head-unit report · listen to MCU |
-| Cameras | camera check |
+| Head unit | head-unit report · listen to MCU · camera check |
 | Phone | CarPlay / phone app for the 📱 button |
 
 **Reset** restores defaults (saved places and trips are kept).
@@ -407,7 +458,7 @@ option is in **[docs/MAPS.md](docs/MAPS.md)**; this is the whole process in shor
 |---|---|---|---|
 | `maps/pakistan.map` | roads, areas, places, labels (required) | ~190 MB | download |
 | `maps/pakistan-buildings.map` | 3D buildings for the whole country | ~1.3 GB | ~90 min |
-| `search/pakistan-search.db` | offline search (149,000 places) | ~26 MB | minutes |
+| `search/pakistan-search.db` | offline search (310,000 places, incl. Overture shops) | ~65 MB | minutes |
 | `routing/segments4/*.rd5` | offline routing (13 tiles) | ~165 MB | download |
 
 ### Step 1 — Base map
@@ -461,8 +512,14 @@ roadside shops stay right at the road edge. **Try a small area first** — e.g.
 
 ### Step 3 — Search index
 
+OpenStreetMap has few shops in Pakistan, so the index also takes **Overture Maps places**
+(shops, restaurants, clinics, …; duplicates of map POIs are skipped):
+
 ```bash
-./gradlew :tools:search-index:run --args="data/out/pakistan.map data/out/search/pakistan-search.db"
+.venv/Scripts/python -I tools/places/fetch_overture_places.py --release 2026-11-18.0 \
+    --bbox 60.8,23.6,77.9,37.1 --country PK --out data/raw/overture-places/pakistan-places.csv.gz
+./gradlew :tools:search-index:run --args="data/out/pakistan.map data/out/search/pakistan-search.db \
+    --places data/raw/overture-places/pakistan-places.csv.gz"
 ```
 
 ### Step 4 — Routing tiles
@@ -484,12 +541,30 @@ Copy that `PakMap` folder to the USB stick (FAT32/MBR) or the unit's internal st
 
 ### Map colours (themes)
 
-The day and night themes are generated from one template so they stay consistent:
+The day and night themes — offline (`pakmap-theme.template.xml`) and online
+(`online-theme.template.xml`, OpenMapTiles schema) — are generated from the same palettes so
+they always match:
 
 ```powershell
 tools/theme/build-themes.ps1                 # → feature/map/src/main/assets/themes/
 ./gradlew :tools:theme-check:test            # parses them with the map engine's real parser
 ```
+
+### The built-in voice
+
+The spoken speed warnings are short recorded clips in `app/src/main/assets/voice`, made once
+on a PC with [Piper](https://github.com/OHF-Voice/piper1-gpl) and a public-domain-trained voice:
+
+```bash
+py -3.12 -m venv data/work/venv-piper                      # Piper needs Python 3.12 (no build for 3.15 yet)
+data/work/venv-piper/Scripts/pip install piper-tts soundfile numpy
+# voice: en_US-ljspeech-high.onnx + .onnx.json from huggingface.co/rhasspy/piper-voices
+data/work/venv-piper/Scripts/python -I tools/voice/make_voice_clips.py \
+    --voice data/work/piper-voices/en_US-ljspeech-high.onnx --out app/src/main/assets/voice
+```
+
+For another language or voice, change the phrases in `make_voice_clips.py` and regenerate; a
+unit test checks that every speed limit the settings allow has a clip.
 
 ### The car images
 
@@ -576,8 +651,12 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Feature plan: [PLAN.md](PL
 
 ## Privacy & security
 
-- The app does **not request internet access at all** (permissions: location, storage, camera
-  for the camera check); no analytics, accounts or tracking.
+- **Offline by default.** The internet permission is only used for the optional online map
+  (Map source *Online*, or *Auto* with no offline map installed). Then the app downloads map
+  tiles and the tile index from `tiles.openfreemap.org`; like any map server, it sees which
+  map area is being viewed. Nothing else is sent: no analytics, accounts or tracking.
+  With *Offline*, the app makes no network connections at all.
+- Other permissions: location, storage, camera (camera check only).
 - Your trips, places and settings stay on the head unit; backups are disabled.
 - No secrets in the repository; release keys live outside it.
 
@@ -592,6 +671,9 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Feature plan: [PLAN.md](PL
   far away fades into haze.
 - Rear/front cameras of the CA9001 aren't available to apps; engine data (RPM, fuel) isn't
   exposed (no CAN app).
+- **Online map without the offline map file**: no radar mini-map, no road name / speed-limit
+  sign and no road snapping (those read the offline `.map`); turn-by-turn still needs the
+  routing tiles. Satellite imagery is not offered (no free, open source exists).
 
 ## Credits & licences
 
@@ -599,8 +681,13 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Feature plan: [PLAN.md](PL
 - Map data © **OpenStreetMap** contributors (ODbL) · map files by **mapsforge.org**.
 - 3D buildings: **Overture Maps Foundation** (ODbL), including Google Open Buildings,
   Microsoft Global ML Building Footprints and Esri Community Maps.
+- Places: **Overture Maps Foundation** places (CDLA-Permissive-2.0, Apache-2.0 for Foursquare
+  data, CC0) merged with OpenStreetMap.
+- Online map: **OpenFreeMap** · © OpenMapTiles · © OpenStreetMap contributors.
 - Routing: **BRouter** (MIT) with OpenStreetMap data.
 - Map engine: **Mapsforge VTM** (LGPL-3.0).
+- Built-in voice: generated with **Piper** (GPL-3.0) using the "en_US-ljspeech" voice, trained on
+  the public-domain **LJ Speech** dataset.
 - Car model: "2019 Honda Civic Type R (FK8)" by DisneyCars (sketchfab.com/supercarmodels),
   **CC-BY-4.0**, rendered to sprites and a cockpit image.
 

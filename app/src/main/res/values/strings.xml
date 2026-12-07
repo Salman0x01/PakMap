@@ -81,8 +81,11 @@
     <string name="set_beep_fast">Beep every (more than 20 km/h over)</string>
     <string name="set_voice_repeat">Say \"Slow down\" every</string>
     <string name="set_overspeed_beep">Warning beep</string>
+    <string name="set_built_in_voice">Use PakMap\'s own voice</string>
+    <string name="set_built_in_voice_hint">Recorded voice built into the app — works even if the head unit has no text-to-speech (then you would only hear beeps). Off: the head unit\'s own text-to-speech.</string>
     <string name="set_overspeed_voice">Spoken warning</string>
     <string name="set_prefer_map_limits">Use signed limits from the map when known</string>
+    <string name="set_tab_limits">Speed limits</string>
     <string name="set_section_limits">Default speed limits by road</string>
     <string name="set_limit_motorway">Motorway (M-1, M-2…)</string>
     <string name="set_limit_highway">National highway (N-5…)</string>
@@ -142,11 +145,12 @@
     <string name="set_mcu_listen">Listen to MCU (car signals test)</string>
     <string name="mcu_start">▶  Start</string>
     <string name="mcu_stop">■  Stop</string>
-    <string name="mcu_help">Parked, foot on the brake, engine on. Tap Start, then during the 60 seconds shift slowly P → R → N → D → N → R → P, waiting a few seconds in each, and tap the matching gear button each time. Then switch the lights and press a steering button, tapping LIGHTS / BUTTON. Only reads the ports; the car\'s own reverse camera or buttons may not react while it listens.</string>
+    <string name="mcu_help">Parked, foot on the brake, engine on. Tap Start, then during the 3 minutes shift slowly P → R → N → D → N → R → P, waiting a few seconds in each, and tap the matching gear button each time. Then switch the lights and press a steering button, tapping LIGHTS / BUTTON. Only reads the ports; the car\'s own reverse camera or buttons may not react while it listens.</string>
     <string name="mcu_ready">Ready. Ports: %1$s. Records %2$d seconds.</string>
     <string name="mcu_no_ports">No serial port can be read by apps on this unit.</string>
     <string name="mcu_recording">Recording… %1$d s left</string>
     <string name="mcu_saved">Saved: %1$s</string>
+    <string name="mcu_marked">✓ Mark %1$d saved: %2$s</string>
     <string name="mcu_writing">Writing live to %1$s</string>
     <string name="mcu_mark_p">P</string>
     <string name="mcu_mark_r">R</string>
@@ -178,8 +182,21 @@ Created by Salman Khan — linkedin.com/in/salman0x01
 
 Map data © OpenStreetMap contributors (ODbL). Map files: mapsforge.org.
 
-3D buildings: Overture Maps Foundation (ODbL), including Google Open Buildings, Microsoft Global ML Building Footprints and Esri Community Maps.\n\nRouting: BRouter (MIT) with OpenStreetMap data.\n\nCar model based on \"2019 Honda Civic Type R (FK8)\" by DisneyCars (sketchfab.com/supercarmodels), licensed under CC-BY-4.0. Rendered to 2D sprites.\n\nMap engine: Mapsforge VTM (LGPL-3.0).</string>
+3D buildings: Overture Maps Foundation (ODbL), including Google Open Buildings, Microsoft Global ML Building Footprints and Esri Community Maps.\n\nPlaces (shops, restaurants, …): Overture Maps Foundation — CDLA-Permissive-2.0 (Meta, Microsoft and others), Apache-2.0 (data from Foursquare, © Foursquare Labs, Inc.) and CC0 (AllThePlaces).\n\nVoice: made with Piper TTS (GPL-3.0); LJ Speech voice (MIT, public-domain recordings).\n\nOnline map (optional): OpenFreeMap (openfreemap.org) © OpenMapTiles © OpenStreetMap contributors.\n\nRouting: BRouter (MIT) with OpenStreetMap data.\n\nCar model based on \"2019 Honda Civic Type R (FK8)\" by DisneyCars (sketchfab.com/supercarmodels), licensed under CC-BY-4.0. Rendered to 2D sprites.\n\nMap engine: Mapsforge VTM (LGPL-3.0).</string>
     <string name="map_missing_title">Offline map not found</string>
     <string name="map_missing_body">Copy pakistan.map into a folder named PakMap/maps on a USB stick, SD card or internal storage, then reopen PakMap.</string>
+    <string name="online_connecting">Loading the online map…</string>
+    <string name="online_failed_title">No internet and no offline map</string>
+    <string name="online_failed_body">Connect the head unit to Wi-Fi (e.g. your phone\'s hotspot) and reopen PakMap, or copy the offline map into PakMap/maps on a USB stick.</string>
+    <string name="online_failed_using_offline">No internet — showing the offline map</string>
+    <string name="set_map_source">Map source</string>
+    <string name="set_map_source_auto">Auto</string>
+    <string name="set_map_source_offline">Offline</string>
+    <string name="set_map_source_online">Online</string>
+    <string name="set_map_source_hint">Auto uses the offline map, or the online map (OpenFreeMap, updated weekly) when none is installed. Online needs Wi-Fi; places already seen stay available offline.</string>
+    <string name="set_recenter_auto_zoom">◎ returns to automatic zoom (follows speed)</string>
+    <string name="zoom_auto">AUTO</string>
+    <string name="zoom_level">zoom %1$.1f</string>
+    <string name="set_online_cache">Online map storage</string>
     <string name="map_open_failed">The map file could not be opened. It may be damaged — copy it again.</string>
 </resources>

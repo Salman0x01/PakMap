@@ -29,4 +29,28 @@ class AppendLogTest {
         assertEquals(listOf<File>(), log.files) // closed
         assertEquals("line\n", ok.readText())
     }
+
+    @Test
+    fun `two paths to the same file are written once`() {
+        val dir = java.nio.file.Files.createTempDirectory("applog").toFile()
+        val f = File(dir, "log.txt")
+        val alias = File(File(dir, "sub/.."), "log.txt") // another path to the same file
+        File(dir, "sub").mkdir()
+        val log = AppendLog(listOf(f, alias))
+        log.line("once")
+        log.close()
+        assertEquals("once\n", f.readText())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `identity decides what counts as the same file`() {
+        val a = File.createTempFile("ida", ".txt").apply { deleteOnExit() }
+        val b = File.createTempFile("idb", ".txt").apply { deleteOnExit() }
+        val log = AppendLog(listOf(a, b)) { "same-device-same-inode" }
+        log.line("x")
+        log.close()
+        assertEquals("x\n", a.readText())
+        assertEquals("", b.readText())
+    }
 }

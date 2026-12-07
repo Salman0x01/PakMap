@@ -13,19 +13,35 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import pk.pakmap.R
 import pk.pakmap.core.settings.DriveSettings
+import pk.pakmap.core.settings.MapSource
 import pk.pakmap.core.settings.MapViewMode
 import pk.pakmap.core.settings.NightMode
 import pk.pakmap.core.settings.SettingsStore
 import pk.pakmap.core.settings.TextSize
 
 /**
- * All driver settings on one scrollable, car-friendly screen. Every row is declared in
- * [buildRows]; each change is saved immediately and picked up by the drive screen on return.
+ * Driver settings, grouped into tabs (rail on the left, the chosen group's rows on the right)
+ * so any setting is two taps away. Every row is declared in [buildRows]; each change is saved
+ * immediately and picked up by the drive screen on return.
  */
 class SettingsActivity : Activity() {
 
     private lateinit var store: SettingsStore
     private lateinit var list: LinearLayout
+    private lateinit var tabs: LinearLayout
+
+    /** Setting groups, in rail order: [label] on the rail, [title] above the rows. */
+    private enum class Tab(val title: Int, val label: Int = title) {
+        ALERTS(R.string.set_section_alerts),
+        LIMITS(R.string.set_section_limits, R.string.set_tab_limits),
+        NAVIGATION(R.string.set_section_navigation),
+        MAP(R.string.set_section_map),
+        TRIPS(R.string.set_section_trips),
+        HEAD_UNIT(R.string.set_section_head_unit),
+        PHONE(R.string.set_section_phone),
+    }
+
+    private var tab = Tab.ALERTS
     private val density by lazy { resources.displayMetrics.density }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,12 +52,41 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.btn_settings_close).setOnClickListener { finish() }
         findViewById<View>(R.id.btn_settings_reset).setOnClickListener { confirmReset() }
         list = findViewById(R.id.settings_list)
+        tabs = findViewById(R.id.settings_tabs)
+        tab = savedInstanceState?.getString(KEY_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: lastTab
         render()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_TAB, tab.name)
+    }
+
+    private fun selectTab(t: Tab) {
+        tab = t
+        lastTab = t
+        render()
+        findViewById<View>(R.id.settings_scroll).scrollTo(0, 0)
+    }
+
     private fun render() {
+        renderTabs()
         list.removeAllViews()
         buildRows(store.load())
+    }
+
+    private fun renderTabs() {
+        tabs.removeAllViews()
+        for (t in Tab.entries) {
+            val selected = t == tab
+            tabs.addView(text(getString(t.label), 16f, if (selected) R.color.hud_text else R.color.hud_text_dim, bold = selected).apply {
+                setBackgroundResource(if (selected) R.drawable.card_button_primary else R.drawable.card_button)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(10), 0)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { bottomMargin = dp(6) }
+                setOnClickListener { if (!selected) selectTab(t) }
+            })
+        }
     }
 
     private fun update(change: (DriveSettings) -> DriveSettings) {
@@ -50,7 +95,19 @@ class SettingsActivity : Activity() {
     }
 
     private fun buildRows(s: DriveSettings) {
-        section(R.string.set_section_alerts)
+        section(tab.title)
+        when (tab) {
+            Tab.ALERTS -> alertRows(s)
+            Tab.LIMITS -> limitRows(s)
+            Tab.NAVIGATION -> navigationRows(s)
+            Tab.MAP -> mapRows(s)
+            Tab.TRIPS -> toggle(R.string.set_record_trips, s.recordTrips) { v -> update { it.copy(recordTrips = v) } }
+            Tab.HEAD_UNIT -> headUnitRows()
+            Tab.PHONE -> phoneRows(s)
+        }
+    }
+
+    private fun alertRows(s: DriveSettings) {
         toggle(R.string.set_overspeed, s.overspeedAlert) { v -> update { it.copy(overspeedAlert = v) } }
         stepper(R.string.set_tolerance, s.overspeedToleranceKmh, 0, 30, 1, "km/h") { v -> update { it.copy(overspeedToleranceKmh = v) } }
         toggle(R.string.set_overspeed_beep, s.overspeedBeep) { v -> update { it.copy(overspeedBeep = v) } }
@@ -59,9 +116,12 @@ class SettingsActivity : Activity() {
         stepper(R.string.set_beep_fast, s.beepFastSec, 1, 60, 1, "s") { v -> update { it.copy(beepFastSec = v) } }
         toggle(R.string.set_overspeed_voice, s.overspeedVoice) { v -> update { it.copy(overspeedVoice = v) } }
         stepper(R.string.set_voice_repeat, s.voiceRepeatSec, 3, 60, 1, "s") { v -> update { it.copy(voiceRepeatSec = v) } }
+        toggle(R.string.set_built_in_voice, s.builtInVoice) { v -> update { it.copy(builtInVoice = v) } }
+        note(R.string.set_built_in_voice_hint)
         toggle(R.string.set_prefer_map_limits, s.preferMapSpeedLimits) { v -> update { it.copy(preferMapSpeedLimits = v) } }
+    }
 
-        section(R.string.set_section_limits)
+    private fun limitRows(s: DriveSettings) {
         val l = s.limits
         limit(R.string.set_limit_motorway, l.motorway) { v -> update { it.copy(limits = it.limits.copy(motorway = v)) } }
         limit(R.string.set_limit_highway, l.highway) { v -> update { it.copy(limits = it.limits.copy(highway = v)) } }
@@ -72,14 +132,23 @@ class SettingsActivity : Activity() {
         limit(R.string.set_limit_residential, l.residential) { v -> update { it.copy(limits = it.limits.copy(residential = v)) } }
         limit(R.string.set_limit_service, l.service) { v -> update { it.copy(limits = it.limits.copy(service = v)) } }
         limit(R.string.set_limit_living, l.livingStreet) { v -> update { it.copy(limits = it.limits.copy(livingStreet = v)) } }
+    }
 
-        section(R.string.set_section_navigation)
+    private fun navigationRows(s: DriveSettings) {
         toggle(R.string.set_voice_guidance, s.voiceGuidance) { v -> update { it.copy(voiceGuidance = v) } }
         toggle(R.string.set_auto_reroute, s.autoReroute) { v -> update { it.copy(autoReroute = v) } }
         toggle(R.string.set_avoid_tolls, s.avoidTolls) { v -> update { it.copy(avoidTolls = v) } }
         toggle(R.string.set_avoid_motorways, s.avoidMotorways) { v -> update { it.copy(avoidMotorways = v) } }
+    }
 
-        section(R.string.set_section_map)
+    private fun mapRows(s: DriveSettings) {
+        choice(R.string.set_map_source,
+            listOf(R.string.set_map_source_auto, R.string.set_map_source_offline, R.string.set_map_source_online),
+            s.mapSource.ordinal) { i -> update { it.copy(mapSource = MapSource.entries[i]) } }
+        note(R.string.set_map_source_hint)
+        if (s.mapSource != MapSource.OFFLINE) {
+            stepper(R.string.set_online_cache, s.onlineCacheMb, 100, 2000, 100, "MB") { v -> update { it.copy(onlineCacheMb = v) } }
+        }
         choice(R.string.set_view, listOf(R.string.set_view_3d, R.string.set_view_cockpit, R.string.set_view_2d), s.mapView.ordinal) { i ->
             update { it.copy(mapView = MapViewMode.entries[i]) }
         }
@@ -87,27 +156,28 @@ class SettingsActivity : Activity() {
             update { it.copy(nightMode = NightMode.entries[i]) }
         }
         stepper(R.string.set_auto_recenter, s.autoRecenterSec, 0, 60, 2, "s") { v -> update { it.copy(autoRecenterSec = v) } }
+        toggle(R.string.set_recenter_auto_zoom, s.recenterAutoZoom) { v -> update { it.copy(recenterAutoZoom = v) } }
         toggle(R.string.set_buildings, s.buildings3d) { v -> update { it.copy(buildings3d = v) } }
         toggle(R.string.set_snap_to_road, s.snapToRoad) { v -> update { it.copy(snapToRoad = v) } }
         toggle(R.string.set_minimap, s.showMiniMap) { v -> update { it.copy(showMiniMap = v) } }
         choice(R.string.set_text_size, listOf(R.string.set_text_normal, R.string.set_text_large, R.string.set_text_xl), s.textSize.ordinal) { i ->
             update { it.copy(textSize = TextSize.entries[i]) }
         }
+    }
 
-        section(R.string.set_section_trips)
-        toggle(R.string.set_record_trips, s.recordTrips) { v -> update { it.copy(recordTrips = v) } }
-
-        section(R.string.set_section_head_unit)
+    private fun headUnitRows() {
         row(R.string.set_device_report, text(getString(R.string.set_camera_check_go), 16f, R.color.route, bold = true))
             .setOnClickListener { startActivity(android.content.Intent(this, DeviceReportActivity::class.java)) }
         row(R.string.set_mcu_listen, text(getString(R.string.set_camera_check_go), 16f, R.color.route, bold = true))
             .setOnClickListener { startActivity(android.content.Intent(this, McuListenActivity::class.java)) }
 
         section(R.string.set_section_cameras)
+        section(R.string.set_section_cameras)
         row(R.string.set_camera_check, text(getString(R.string.set_camera_check_go), 16f, R.color.route, bold = true))
             .setOnClickListener { startActivity(android.content.Intent(this, CameraCheckActivity::class.java)) }
+    }
 
-        section(R.string.set_section_phone)
+    private fun phoneRows(s: DriveSettings) {
         val appLabel = s.phoneAppPackage?.let { PhoneApps.label(this, it) } ?: getString(R.string.set_phone_none)
         val value = text(appLabel, 16f, R.color.route, bold = true)
         row(R.string.set_phone_app, value).setOnClickListener { pickPhoneApp(s.phoneAppPackage) }
@@ -135,6 +205,13 @@ class SettingsActivity : Activity() {
         list.addView(text(getString(title), 14f, R.color.route, bold = true).apply {
             setPadding(dp(4), dp(22), dp(4), dp(6))
             isAllCaps = true
+        })
+    }
+
+    /** A short explanation under the row above. */
+    private fun note(textRes: Int) {
+        list.addView(text(getString(textRes), 14f, R.color.hud_text_dim).apply {
+            setPadding(dp(16), dp(2), dp(16), dp(10))
         })
     }
 
@@ -216,4 +293,11 @@ class SettingsActivity : Activity() {
     }
 
     private fun dp(v: Int) = (v * density).toInt()
+
+    private companion object {
+        const val KEY_TAB = "tab"
+
+        /** The tab shown when Settings opens again (kept while the app runs). */
+        var lastTab = Tab.ALERTS
+    }
 }

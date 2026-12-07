@@ -10,6 +10,11 @@
 > 📦 **Pakistan data set ready-made:** email [salman@xhack.io](mailto:salman@xhack.io) and it
 > will be sent to you — no building needed.
 
+> 🌐 **No time to build data?** With internet (Wi-Fi / phone hotspot) PakMap downloads the map
+> automatically when no offline map is installed (Settings → Map → Map source: *Auto*). See
+> the README section *Online mode*. Offline data below adds search, routing, radar, speed
+> limits and dense 3D buildings — and works with no connection at all.
+
 PakMap reads four kinds of offline data from a folder named **`PakMap`** on internal storage,
 an SD card or a USB stick (names are matched ignoring upper/lower case):
 
@@ -94,13 +99,38 @@ result in the app before building a whole country.
 
 ## 3. Search index (`<country>-search.db`)
 
-Built from the base map (names, types, nearest town for each place):
+Built from the base map (names, types, nearest town for each place), optionally enriched with
+**Overture Maps places** — OpenStreetMap maps few shops in Pakistan (around Warsak Road,
+Peshawar: 1 fuel station and 8 restaurants within 3 km), Overture adds the shops, restaurants,
+clinics, … that Google-style "nearby" lists show.
+
+**a) Download the places** (same venv as the buildings step; ~1 min for Pakistan):
 
 ```
-gradlew :tools:search-index:run --args="data/out/pakistan.map data/out/search/pakistan-search.db"
+python -I tools/places/fetch_overture_places.py --release 2026-11-18.0 \
+       --bbox 60.8,23.6,77.9,37.1 --country PK \
+       --out data/raw/overture-places/pakistan-places.csv.gz
 ```
 
-Pakistan: 149,000 places, ~26 MB, a few minutes.
+- `--country`: ISO code; keeps only places whose address is in that country (the bounding box
+  also covers neighbours). Omit it to keep the whole box.
+- `--min-confidence` (default 0.5): drop places Overture is less sure exist.
+- Closed and nameless places are skipped. Overture's categories are mapped to the values the
+  app's place filters use (`fuel`, `restaurant`, `hotel`, `clinic`, `pharmacy`, `bank`,
+  `mosque`, `car_repair`, `supermarket`, …); other retail stores become `shop` (the *Shops*
+  chip). Pakistan: ~168,000 places.
+
+**b) Build the index** (leave out `--places` for an OpenStreetMap-only index):
+
+```
+gradlew :tools:search-index:run --args="data/out/pakistan.map data/out/search/pakistan-search.db \
+        --places data/raw/overture-places/pakistan-places.csv.gz"
+```
+
+Overture places with a similar name within 100 m of a map POI are skipped as duplicates (a map
+POI with only a generic category, e.g. a named building, takes over Overture's category).
+They rank just below the map's own POIs in search results. Pakistan: 310,000 places,
+~65 MB, a few minutes (OpenStreetMap only: 149,000 places, ~26 MB).
 
 ## 4. Routing (`routing/segments4/*.rd5`)
 
@@ -137,7 +167,8 @@ To make your own data set by hand:
 1. **Base map**: download `<country>.map` from `download.mapsforge.org/maps/v5/<continent>/`
    (or build it from Geofabrik, step 1).
 2. **Routing**: download the `segments4` tiles covering your country (step 4).
-3. **Search**: run the search-index tool on your `.map` (step 3).
+3. **Search**: run the search-index tool on your `.map` (step 3), with Overture places
+   (`fetch_overture_places.py --bbox … --country <ISO code>`) for shops and other places.
 4. **Buildings** (optional): run `fetch_overture.py` with your country's bounding box and the
    buildings tool (step 2). For the `--tiles-from` filter, use the zoom-9 quadkeys Microsoft
    lists for your country in
@@ -171,6 +202,9 @@ To make your own data set by hand:
 - OpenStreetMap data: ODbL — credit "© OpenStreetMap contributors".
 - Overture buildings: ODbL (includes Google Open Buildings, Microsoft, Esri) — credit
   "© OpenStreetMap contributors, Overture Maps Foundation, Google, Microsoft, Esri Community Maps".
+- Overture places (search index): CDLA-Permissive-2.0 (Meta, Microsoft, …), Apache-2.0
+  (Foursquare) and CC0 (AllThePlaces) — credit "Overture Maps Foundation, overturemaps.org"
+  and Foursquare's notice (see docs/CREDITS.md).
 - BRouter tiles: derived from OSM (ODbL).
 
 Keep these credits in the app's About box (`about_body` in `app/src/main/res/values/strings.xml`)

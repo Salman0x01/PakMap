@@ -11,6 +11,10 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Online map (Settings → Map source). Only used when the driver picks Online, or in Auto when
+         no offline map is installed; tile requests reveal the map area being viewed to the server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Camera check (Settings): tests whether the head unit's rear/front/cabin cameras can be used. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

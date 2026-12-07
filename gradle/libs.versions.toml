@@ -16,6 +16,8 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 vtm-core = { module = "org.mapsforge:vtm", version.ref = "vtm" }
 vtm-android = { module = "org.mapsforge:vtm-android", version.ref = "vtm" }
 vtm-themes = { module = "org.mapsforge:vtm-themes", version.ref = "vtm" }
+vtm-mvt = { module = "org.mapsforge:vtm-mvt", version.ref = "vtm" }    # online: Mapbox vector tiles (OpenMapTiles schema)
+vtm-http = { module = "org.mapsforge:vtm-http", version.ref = "vtm" }  # online: tile download via OkHttp 4 (API 21+)
 junit = { module = "junit:junit", version.ref = "junit" }
 brouter-core = { module = "com.github.abrensch.brouter:brouter-core", version.ref = "brouter" }
 brouter-mapaccess = { module = "com.github.abrensch.brouter:brouter-mapaccess", version.ref = "brouter" }

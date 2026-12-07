@@ -19,6 +19,8 @@ data class DriveSettings(
     val voiceRepeatSec: Int = 5,
     val overspeedBeep: Boolean = true,
     val overspeedVoice: Boolean = true,
+    /** Speak warnings with PakMap's recorded voice (works without a text-to-speech engine). */
+    val builtInVoice: Boolean = true,
     /** Use limits signed in the map (OSM maxspeed) when available, else the defaults below. */
     val preferMapSpeedLimits: Boolean = true,
     val limits: SpeedLimitSettings = SpeedLimitSettings(),
@@ -36,10 +38,16 @@ data class DriveSettings(
     val textSize: TextSize = TextSize.NORMAL,
     /** After panning the map, return to the car view after this many seconds of no touch (0 = off). */
     val autoRecenterSec: Int = 8,
+    /** The ◎ button goes back to the automatic (speed-based) zoom; off keeps the driver's zoom. */
+    val recenterAutoZoom: Boolean = true,
     /** Draw the car on the nearest matching road instead of the raw (often offset) GPS point. */
     val snapToRoad: Boolean = true,
     /** GTA-style radar map in the corner. */
     val showMiniMap: Boolean = true,
+    /** Where the map comes from: offline files, the internet, or offline with internet as fallback. */
+    val mapSource: MapSource = MapSource.AUTO,
+    /** Disk space for downloaded online map tiles (MB); the oldest are dropped first. */
+    val onlineCacheMb: Int = 500,
     /** Package of the phone-projection app (CarPlay / Android Auto adapter app) for the 📱 button. */
     val phoneAppPackage: String? = null,
     /** Place types highlighted on the map (ids of PoiFilter). */
@@ -66,6 +74,13 @@ data class SpeedLimitSettings(
 enum class MapViewMode { CHASE_3D, COCKPIT, FLAT_2D }
 
 enum class NightMode { AUTO, DAY, NIGHT }
+
+/**
+ * Map data source. [AUTO]: the offline map when one is installed, otherwise the online map.
+ * [OFFLINE] never uses the internet; [ONLINE] always uses it (offline 3D buildings are still
+ * drawn on top when installed, because the online data has few buildings in Pakistan).
+ */
+enum class MapSource { AUTO, OFFLINE, ONLINE }
 
 /** Map label size; applied to the map renderer (takes effect on next app start). */
 enum class TextSize(val scale: Float) {

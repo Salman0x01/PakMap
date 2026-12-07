@@ -32,7 +32,11 @@ import java.util.Set;
  *   place_fts  FTS4(name, category, area)                    docid = place.id
  *   meta(key, value)                                          source map date, build time
  *
- * Usage: BuildSearchIndex <input.map> <output.db>
+ * Usage: BuildSearchIndex <input.map> <output.db> [--places <extra.csv[.gz]>]...
+ *
+ * --places merges extra POIs (tools/places/fetch_overture_places.py output: Overture Maps
+ * shops, restaurants, ...) into the index, skipping those the map already has
+ * (see {@link PlaceMerger}). May be given more than once.
  */
 public final class BuildSearchIndex {
 
@@ -54,24 +58,38 @@ public final class BuildSearchIndex {
         "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified",
         "residential", "living_street", "service", "road");
 
-    private record Entry(String name, String kind, String category, double lat, double lon, int rank) {}
+    private static final String USAGE = "Usage: BuildSearchIndex <input.map> <output.db> [--places <extra.csv[.gz]>]...";
+    private static final String PLACES_OPTION = "--places";
 
     private final List<Entry> entries = new ArrayList<>();
     private final Set<String> seen = new HashSet<>();
+    private final List<String> extraSources = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
         if (args.length == 4 && args[0].equals("--probe")) {
             probe(new File(args[1]), Double.parseDouble(args[2]), Double.parseDouble(args[3]));
             return;
         }
-        if (args.length != 2) {
-            System.err.println("Usage: BuildSearchIndex <input.map> <output.db>");
-            System.exit(2);
+        if (args.length < 2 || args.length % 2 != 0) usage();
+        List<File> places = new ArrayList<>();
+        for (int i = 2; i < args.length; i += 2) {
+            if (!args[i].equals(PLACES_OPTION)) usage();
+            File f = new File(args[i + 1]);
+            if (!f.isFile()) {
+                System.err.println("No such places file: " + f.getAbsolutePath());
+                System.exit(2);
+            }
+            places.add(f);
         }
-        new BuildSearchIndex().run(new File(args[0]), new File(args[1]));
+        new BuildSearchIndex().run(new File(args[0]), new File(args[1]), places);
     }
 
-    private void run(File mapFile, File out) throws Exception {
+    private static void usage() {
+        System.err.println(USAGE);
+        System.exit(2);
+    }
+
+    private void run(File mapFile, File out, List<File> extraPlaces) throws Exception {
         long t0 = System.currentTimeMillis();
         MapFileTileSource source = new MapFileTileSource();
         source.setMapFile(mapFile.getAbsolutePath());
@@ -113,6 +131,7 @@ public final class BuildSearchIndex {
         reader.dispose();
         source.close();
         System.out.printf("Collected %d entries in %ds%n", entries.size(), (System.currentTimeMillis() - t0) / 1000);
+        for (File f : extraPlaces) mergePlaces(f);
         write(out, mapFile);
         System.out.printf("Wrote %s (%.1f MB)%n", out, out.length() / 1e6);
     }
@@ -178,7 +197,7 @@ public final class BuildSearchIndex {
                     add(name, place, place, p.position.getLatitude(), p.position.getLongitude(), PLACE_RANK.get(place));
                 } else {
                     String cat = category(p.tags);
-                    if (cat != null) add(name, "poi", cat, p.position.getLatitude(), p.position.getLongitude(), 10);
+                    if (cat != null) add(name, Entry.KIND_POI, cat, p.position.getLatitude(), p.position.getLongitude(), 10);
                 }
             }
         }
@@ -192,10 +211,18 @@ public final class BuildSearchIndex {
                     add(name, "road", highway, at.getLatitude(), at.getLongitude(), roadRank(highway));
                 } else {
                     String cat = category(w.tags);
-                    if (cat != null) add(name, "poi", cat, at.getLatitude(), at.getLongitude(), 10);
+                    if (cat != null) add(name, Entry.KIND_POI, cat, at.getLatitude(), at.getLongitude(), 10);
                 }
             }
         }
+    }
+
+    private void mergePlaces(File file) throws Exception {
+        List<Entry> extra = PlaceCsv.read(file);
+        PlaceMerger.Stats s = PlaceMerger.merge(entries, extra);
+        extraSources.add(file.getName() + " " + s.added());
+        System.out.printf("%s: %d places, %d added, %d already in the map, %d map POIs got a better category%n",
+            file.getName(), extra.size(), s.added(), s.duplicates(), s.upgraded());
     }
 
     private void add(String name, String kind, String category, double lat, double lon, int rank) {
@@ -230,19 +257,20 @@ public final class BuildSearchIndex {
                 long id = 0;
                 for (Entry e : entries) {
                     id++;
-                    String area = e.kind.equals("city") ? null : areas.nearestTown(e.lat, e.lon);
+                    String area = e.kind().equals("city") ? null : areas.nearestTown(e.lat(), e.lon());
+                    if (area == null) area = e.area();
                     p.setLong(1, id);
-                    p.setString(2, e.name);
-                    p.setString(3, e.kind);
-                    p.setString(4, e.category);
+                    p.setString(2, e.name());
+                    p.setString(3, e.kind());
+                    p.setString(4, e.category());
                     p.setString(5, area);
-                    p.setDouble(6, round6(e.lat));
-                    p.setDouble(7, round6(e.lon));
-                    p.setInt(8, e.rank);
+                    p.setDouble(6, round6(e.lat()));
+                    p.setDouble(7, round6(e.lon()));
+                    p.setInt(8, e.rank());
                     p.addBatch();
                     f.setLong(1, id);
-                    f.setString(2, e.name);
-                    f.setString(3, e.category == null ? null : e.category.replace('_', ' '));
+                    f.setString(2, e.name());
+                    f.setString(3, e.ftsCategory());
                     f.setString(4, area);
                     f.addBatch();
                     if (id % 5000 == 0) { p.executeBatch(); f.executeBatch(); }
@@ -254,6 +282,9 @@ public final class BuildSearchIndex {
                 m.setString(1, "source_map"); m.setString(2, mapFile.getName() + " " + mapFile.lastModified()); m.executeUpdate();
                 m.setString(1, "built_at"); m.setString(2, Long.toString(System.currentTimeMillis())); m.executeUpdate();
                 m.setString(1, "schema"); m.setString(2, "1"); m.executeUpdate();
+                if (!extraSources.isEmpty()) {
+                    m.setString(1, "extra_places"); m.setString(2, String.join(", ", extraSources)); m.executeUpdate();
+                }
             }
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO place_fts(place_fts) VALUES('optimize')");
@@ -308,8 +339,8 @@ public final class BuildSearchIndex {
 
         AreaIndex(List<Entry> all) {
             for (Entry e : all) {
-                if (e.kind.equals("city") || e.kind.equals("town") || e.kind.equals("village")) {
-                    grid.computeIfAbsent(cell(e.lat, e.lon), k -> new ArrayList<>()).add(e);
+                if (e.kind().equals("city") || e.kind().equals("town") || e.kind().equals("village")) {
+                    grid.computeIfAbsent(cell(e.lat(), e.lon()), k -> new ArrayList<>()).add(e);
                 }
             }
         }
@@ -324,16 +355,16 @@ public final class BuildSearchIndex {
                     List<Entry> list = grid.get(((cx + dx) << 32) ^ (cy + dy));
                     if (list == null) continue;
                     for (Entry e : list) {
-                        double d = Math.hypot((e.lat - lat), (e.lon - lon) * Math.cos(Math.toRadians(lat)));
+                        double d = Math.hypot((e.lat() - lat), (e.lon() - lon) * Math.cos(Math.toRadians(lat)));
                         // Cities "reach" further than villages.
-                        double reach = e.kind.equals("city") ? 0.25 : e.kind.equals("town") ? 0.08 : 0.03;
+                        double reach = e.kind().equals("city") ? 0.25 : e.kind().equals("town") ? 0.08 : 0.03;
                         if (d > reach) continue;
                         double score = d / reach;
                         if (score < bestScore) { bestScore = score; best = e; }
                     }
                 }
             }
-            return best == null ? null : best.name;
+            return best == null ? null : best.name();
         }
 
         private static long cell(double lat, double lon) {

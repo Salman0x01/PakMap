@@ -40,6 +40,8 @@
             <cat id="hl-car" />
             <cat id="poi-market" />
             <cat id="hl-market" />
+            <cat id="poi-shop" />
+            <cat id="hl-shop" />
         </layer>
     </stylemenu>
 
@@ -332,13 +334,13 @@
             <text use="poi-highlight" />
         </m>
     </m>
-    <m e="any" cat="poi-food" k="amenity" v="restaurant|fast_food|cafe|food_court" zoom-min="17">
+    <m e="any" cat="poi-food" k="amenity|shop" v="restaurant|fast_food|cafe|food_court|ice_cream|bakery" zoom-min="17">
         <symbol src="assets:symbols/food/restaurant.svg" />
         <m zoom-min="17">
             <text use="poi-icon" />
         </m>
     </m>
-    <m e="any" cat="hl-food" k="amenity" v="restaurant|fast_food|cafe|food_court" zoom-min="11">
+    <m e="any" cat="hl-food" k="amenity|shop" v="restaurant|fast_food|cafe|food_court|ice_cream|bakery" zoom-min="11">
         <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
         <symbol src="assets:symbols/food/restaurant.svg" />
         <m zoom-min="15">
@@ -436,28 +438,41 @@
             <text use="poi-highlight" />
         </m>
     </m>
-    <m e="any" cat="poi-car" k="shop" v="car_repair|tyres|car|car_parts" zoom-min="17">
+    <m e="any" cat="poi-car" k="shop|amenity" v="car_repair|tyres|car|car_parts|car_wash" zoom-min="17">
         <symbol src="assets:symbols/shopping/car_repair.svg" />
         <m zoom-min="17">
             <text use="poi-icon" />
         </m>
     </m>
-    <m e="any" cat="hl-car" k="shop" v="car_repair|tyres|car|car_parts" zoom-min="11">
+    <m e="any" cat="hl-car" k="shop|amenity" v="car_repair|tyres|car|car_parts|car_wash" zoom-min="11">
         <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
         <symbol src="assets:symbols/shopping/car_repair.svg" />
         <m zoom-min="15">
             <text use="poi-highlight" />
         </m>
     </m>
-    <m e="any" cat="poi-market" k="shop" v="supermarket|convenience|mall|department_store" zoom-min="17">
+    <m e="any" cat="poi-market" k="shop|amenity" v="supermarket|convenience|mall|department_store|marketplace" zoom-min="17">
         <symbol src="assets:symbols/shopping/supermarket.svg" />
         <m zoom-min="17">
             <text use="poi-icon" />
         </m>
     </m>
-    <m e="any" cat="hl-market" k="shop" v="supermarket|convenience|mall|department_store" zoom-min="11">
+    <m e="any" cat="hl-market" k="shop|amenity" v="supermarket|convenience|mall|department_store|marketplace" zoom-min="11">
         <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
         <symbol src="assets:symbols/shopping/supermarket.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-shop" k="shop" v="clothes|shoes|fabric|jewelry|electronics|mobile_phone|computer|hardware|doityourself|furniture|books|stationery|gift|variety_store|general|kiosk|butcher|greengrocer|confectionery|optician|cosmetics|sports|toys|bicycle|motorcycle" zoom-min="17">
+        <symbol src="assets:symbols/shopping/convenience.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-shop" k="shop" v="clothes|shoes|fabric|jewelry|electronics|mobile_phone|computer|hardware|doityourself|furniture|books|stationery|gift|variety_store|general|kiosk|butcher|greengrocer|confectionery|optician|cosmetics|sports|toys|bicycle|motorcycle" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/shopping/convenience.svg" />
         <m zoom-min="15">
             <text use="poi-highlight" />
         </m>

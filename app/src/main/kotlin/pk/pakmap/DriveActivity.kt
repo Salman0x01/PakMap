@@ -26,6 +26,7 @@ import pk.pakmap.core.location.GpsSource
 import pk.pakmap.core.location.LatLon
 import pk.pakmap.core.location.SunTimes
 import pk.pakmap.core.settings.DriveSettings
+import pk.pakmap.core.settings.MapSource
 import pk.pakmap.core.settings.MapViewMode
 import pk.pakmap.core.settings.NightMode
 import pk.pakmap.core.settings.SettingsStore
@@ -33,6 +34,12 @@ import pk.pakmap.core.storage.PakMapFiles
 import pk.pakmap.feature.logbook.BackgroundTripStore
 import pk.pakmap.feature.logbook.TripRecorder
 import pk.pakmap.feature.map.MapController
+import pk.pakmap.feature.map.MapController.BaseMap
+import pk.pakmap.feature.map.ZoomLabel
+import pk.pakmap.feature.map.online.OnlineMapClient
+import pk.pakmap.feature.map.online.TileUrl
+import pk.pakmap.nav.NoRoadNames
+import java.io.File
 import pk.pakmap.feature.map.MapController.MapStyle
 import pk.pakmap.feature.map.MapController.ViewMode
 import pk.pakmap.feature.map.alert.AlertSound
@@ -47,6 +54,7 @@ import pk.pakmap.feature.navigation.Speaker
 import pk.pakmap.feature.search.Place
 import pk.pakmap.feature.search.PoiFilter
 import pk.pakmap.feature.search.SearchRepository
+import pk.pakmap.nav.BuiltInVoice
 import pk.pakmap.nav.GuidanceVoice
 import pk.pakmap.nav.MapRoadNames
 import pk.pakmap.nav.NavigationUi
@@ -76,6 +84,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
     private lateinit var tripRecorder: TripRecorder
     private lateinit var alertSound: AlertSound
     private lateinit var speaker: Speaker
+    private lateinit var builtInVoice: BuiltInVoice
     private lateinit var guidanceVoice: GuidanceVoice
     private lateinit var savedPlaces: SavedPlacesDao
     private lateinit var searchPanel: SearchPanel
@@ -131,6 +140,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
         gps = GpsSource(this).apply { seedHeading(prefs.lastHeading()) }
         alertSound = AlertSound()
         speaker = Speaker(this)
+        builtInVoice = BuiltInVoice(this)
         guidanceVoice = GuidanceVoice(speaker)
         val db = PakMapDatabase.get(this)
         tripStore = BackgroundTripStore(TripDao(db))
@@ -142,6 +152,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
             onFollowChanged = { following -> recenterButton.alpha = if (following) RECENTER_IDLE_ALPHA else 1f }
             onCockpitChanged = ::showCockpit
             onLongPress = ::showPlaceMenu
+            onZoomChanged = ::showZoom
         }
         searchPanel = SearchPanel(findViewById(R.id.search_panel), searchCallbacks)
         placesPanel = PlacesPanel(findViewById(R.id.places_panel), placesCallbacks)
@@ -183,8 +194,10 @@ class DriveActivity : Activity(), GpsSource.Listener {
         tripStore.shutdown()
         session?.close()
         speaker.close()
+        builtInVoice.close()
         search?.close()
         roadLookup?.close()
+        onlineClient?.close()
         alertSound.close()
         mapController.onDestroy()
         super.onDestroy()
@@ -211,6 +224,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
 
     private fun applySettings(s: DriveSettings) {
         val textChanged = s.textSize != settings.textSize
+        val sourceChanged = s.mapSource != settings.mapSource || s.onlineCacheMb != settings.onlineCacheMb
         settings = s
         overspeed.toleranceKmh = s.overspeedToleranceKmh
         overspeed.beepSlowMs = s.beepSlowSec * 1000L
@@ -218,13 +232,8 @@ class DriveActivity : Activity(), GpsSource.Listener {
         overspeed.beepFastMs = s.beepFastSec * 1000L
         overspeed.voiceMs = s.voiceRepeatSec * 1000L
         mapController.autoRecenterMs = s.autoRecenterSec * 1000L
-        mapController.radarEnabled = s.showMiniMap
-        findViewById<View>(R.id.minimap_frame).visibility = if (s.showMiniMap) View.VISIBLE else View.GONE
-        // Speedometer sits right of the radar, or in the corner when the radar is off.
-        (findViewById<View>(R.id.speed_box).layoutParams as android.widget.FrameLayout.LayoutParams).let { lp ->
-            lp.marginStart = ((if (s.showMiniMap) SPEED_BESIDE_RADAR_DP else SPEED_CORNER_DP) * resources.displayMetrics.density).toInt()
-            findViewById<View>(R.id.speed_box).layoutParams = lp
-        }
+        mapController.recenterResetsZoom = s.recenterAutoZoom
+        updateMiniMap()
         findViewById<View>(R.id.btn_phone).visibility = if (s.phoneAppPackage != null) View.VISIBLE else View.GONE
         guidanceVoice.enabled = s.voiceGuidance
         session?.let {
@@ -237,7 +246,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
             mapController.setStyle(mapStyle())
             updateButtons()
         }
-        if (textChanged) recreate() // text scale is fixed when the map view is created
+        if (textChanged || sourceChanged) recreate() // text scale and map source are fixed when the map is built
     }
 
     private fun mapStyle() = MapStyle(
@@ -310,11 +319,22 @@ class DriveActivity : Activity(), GpsSource.Listener {
         return RoadSnapper.snap(fix, roadShape)
     }
 
+    /**
+     * "Speed limit X. Slow down!": PakMap's recorded voice (works on head units without a
+     * text-to-speech engine, and sounds the same everywhere) unless turned off or there is no
+     * clip for X; then the unit's own text-to-speech, which beeps if the unit has none.
+     */
+    private fun sayOverspeed(limit: Int) {
+        if (speaker.isMuted) return
+        if (settings.builtInVoice && builtInVoice.speedWarning(limit)) return
+        speaker.say(getString(R.string.slow_down, limit))
+    }
+
     private fun checkOverspeed(fix: Fix) {
         val limit = if (settings.overspeedAlert) currentLimit else null
         val alert = overspeed.update(fix.speedKmh, limit, fix.timeMs)
         val speak = alert.voice && settings.overspeedVoice && limit != null
-        if (speak) speaker.say(getString(R.string.slow_down, limit))
+        if (speak) sayOverspeed(limit!!)
         // With the voice off, its turn becomes a beep so the rhythm still escalates.
         if (settings.overspeedBeep && (alert.beep || (alert.voice && !speak))) alertSound.overspeed()
         overspeedFrame.visibility = if (overspeed.isOverspeed) View.VISIBLE else View.GONE
@@ -364,19 +384,83 @@ class DriveActivity : Activity(), GpsSource.Listener {
 
     // --- Offline data --------------------------------------------------------
 
+    /**
+     * Opens the map from the source chosen in Settings: the offline map, or the online map
+     * (always, or in Auto only when no offline map is installed). Search, routing and the
+     * offline 3D buildings work with either when their files are installed.
+     */
     private fun openData() {
+        if (mapOpening || mapReady) return
         val mapFile = files.findMap()
-        if (mapFile == null) {
-            showMessage(getString(R.string.map_missing_title) + "\n\n" + getString(R.string.map_missing_body))
-            return
+        val online = when (settings.mapSource) {
+            MapSource.OFFLINE -> false
+            MapSource.ONLINE -> true
+            MapSource.AUTO -> mapFile == null
         }
+        when {
+            online -> openOnline(mapFile)
+            mapFile != null -> openMap(BaseMap.Offline(mapFile), mapFile)
+            else -> showMessage(getString(R.string.map_missing_title) + "\n\n" + getString(R.string.map_missing_body))
+        }
+    }
+
+    /** True while the online tile address is being fetched (the map opens when it arrives). */
+    private var mapOpening = false
+    private var onlineClient: OnlineMapClient? = null
+
+    /**
+     * The online map. The tile address from the last run opens it at once (tiles seen before
+     * load from the cache even without internet) while the newest address is fetched; with
+     * no stored address the map waits for it. No internet: the offline map if installed.
+     */
+    private fun openOnline(mapFile: File?) {
+        val client = onlineClient ?: OnlineMapClient(
+            File(cacheDir, ONLINE_CACHE_DIR), settings.onlineCacheMb * BYTES_PER_MB, userAgent(),
+        ).also { onlineClient = it }
+        val stored = TileUrl.parse(prefs.onlineTileUrl())
+        if (stored != null) openMap(BaseMap.Online(stored, client), mapFile)
+        else {
+            mapOpening = true
+            showMessage(getString(R.string.online_connecting))
+        }
+        Thread({
+            val fresh = client.fetchTileUrl()
+            if (fresh != null) prefs.saveOnlineTileUrl(fresh.template)
+            ui.post { onTileUrl(fresh, stored, client, mapFile) }
+        }, "pakmap-online").start()
+    }
+
+    private fun onTileUrl(fresh: TileUrl?, stored: TileUrl?, client: OnlineMapClient, mapFile: File?) {
+        mapOpening = false
+        if (isFinishing) return
+        when {
+            mapReady -> if (fresh != null && fresh != stored) mapController.updateOnlineTiles(fresh) // newer map data
+            fresh != null -> openMap(BaseMap.Online(fresh, client), mapFile)
+            mapFile != null -> {
+                openMap(BaseMap.Offline(mapFile), mapFile)
+                showMessageBriefly(getString(R.string.online_failed_using_offline))
+            }
+            else -> showMessage(getString(R.string.online_failed_title) + "\n\n" + getString(R.string.online_failed_body))
+        }
+    }
+
+    private fun userAgent(): String {
+        @Suppress("DEPRECATION")
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
+        return "PakMap/$version (Android ${android.os.Build.VERSION.RELEASE})"
+    }
+
+    /** Builds the map from [base]; [mapFile] (offline map, if installed) feeds road info and the radar. */
+    private fun openMap(base: BaseMap, mapFile: File?) {
         val (lat, lon) = prefs.lastPosition()
         val mode = settings.mapView.toCamera()
-        if (!mapController.open(mapFile, lat, lon, mapStyle(), mode, overlays = files.findOverlayMaps())) {
+        if (!mapController.open(base, lat, lon, mapStyle(), mode, overlays = files.findOverlayMaps(), radarMap = mapFile)) {
             showMessage(getString(R.string.map_open_failed))
             return
         }
-        val lookup = RoadLookup(mapFile).also { roadLookup = it }
+        val lookup = mapFile?.let(::RoadLookup).also { roadLookup = it }
+        radarAvailable = mapFile != null
+        updateMiniMap()
         search = files.findSearchDb()?.let(::SearchRepository)
         mapController.onPlaceMarkerTapped = { place ->
             // While navigating, a tapped place becomes a stop on the way (same as the list).
@@ -385,7 +469,8 @@ class DriveActivity : Activity(), GpsSource.Listener {
         }
         refreshNearby(selectedPlaces())
         files.findRoutingDir()?.let { dir ->
-            val s = NavigationSession(RouteEngine(this, dir), guidanceVoice, MapRoadNames(lookup)).also { session = it }
+            val names = lookup?.let(::MapRoadNames) ?: NoRoadNames
+            val s = NavigationSession(RouteEngine(this, dir), guidanceVoice, names).also { session = it }
             s.autoReroute = settings.autoReroute
             s.options = s.options.copy(avoidTolls = settings.avoidTolls, avoidMotorways = settings.avoidMotorways)
             navigation = NavigationUi(this, s, mapController, ::position,
@@ -398,6 +483,36 @@ class DriveActivity : Activity(), GpsSource.Listener {
         mapReady = true
         messageView.visibility = View.GONE
         updateButtons()
+    }
+
+    /**
+     * The radar reads roads from the offline map file, so it is shown only when the setting is
+     * on and an offline map is installed (online-only: no radar).
+     */
+    private var radarAvailable = true
+
+    private val hideZoom = Runnable { findViewById<View>(R.id.zoom_badge).visibility = View.GONE }
+
+    /** "2×  zoom 18.0" beside the zoom buttons while zooming; "1× AUTO" at the automatic zoom. */
+    private fun showZoom(z: MapController.ZoomState) {
+        val badge = findViewById<TextView>(R.id.zoom_badge)
+        val factor = if (z.isAuto) "1× " + getString(R.string.zoom_auto) else ZoomLabel.factor(z.factor)
+        badge.text = factor + "\n" + getString(R.string.zoom_level, z.level)
+        badge.visibility = View.VISIBLE
+        ui.removeCallbacks(hideZoom)
+        ui.postDelayed(hideZoom, ZOOM_BADGE_MS)
+    }
+
+    private fun updateMiniMap() {
+        val show = settings.showMiniMap && radarAvailable
+        mapController.radarEnabled = show
+        findViewById<View>(R.id.minimap_frame).visibility = if (show) View.VISIBLE else View.GONE
+        // Speedometer sits right of the radar, or in the corner when the radar is off.
+        val box = findViewById<View>(R.id.speed_box)
+        (box.layoutParams as android.widget.FrameLayout.LayoutParams).let { lp ->
+            lp.marginStart = ((if (show) SPEED_BESIDE_RADAR_DP else SPEED_CORNER_DP) * resources.displayMetrics.density).toInt()
+            box.layoutParams = lp
+        }
     }
 
     private fun onRoad(road: RoadInfo?) {
@@ -446,7 +561,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
         override fun onSelectionChanged(selected: Set<PoiFilter>) {
             settings = settingsStore.update { it.copy(highlightedPlaces = selected.map { f -> f.id }.toSet()) }
             mapController.setStyle(mapStyle())
-            refreshNearby(selected)
+            refreshNearby(selected, frame = true)
         }
 
         override fun onPlaceChosen(place: Place) {
@@ -468,7 +583,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
     private fun selectedPlaces(): Set<PoiFilter> = settings.highlightedPlaces.mapNotNull(PoiFilter::byId).toSet()
 
     /** Nearest places of the selected types: listed in the Places panel and marked on the map. */
-    private fun refreshNearby(selected: Set<PoiFilter>) {
+    private fun refreshNearby(selected: Set<PoiFilter>, frame: Boolean = false) {
         val near = positionOrLast()
         val repo = search
         if (repo == null || selected.isEmpty()) {
@@ -481,6 +596,8 @@ class DriveActivity : Activity(), GpsSource.Listener {
         repo.nearby(selected, near) { results ->
             placesPanel.setResults(results, near)
             mapController.showPlaceMarkers(results.mapNotNull(PlaceBadges::marker))
+            // A type was just picked: zoom out to show the car and the nearest few at once.
+            if (frame) mapController.showOverview(listOf(near) + results.take(OVERVIEW_PLACES).map { it.position })
         }
     }
 
@@ -660,6 +777,14 @@ class DriveActivity : Activity(), GpsSource.Listener {
     private fun hasAllPermissions() = REQUIRED_PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private companion object {
+        /** Online map tile cache folder (inside the app's cache directory). */
+        private const val ONLINE_CACHE_DIR = "online-tiles"
+        private const val BYTES_PER_MB = 1024L * 1024L
+        /** How long the zoom readout stays after the last zoom change. */
+        private const val ZOOM_BADGE_MS = 2_000L
+        /** Places framed with the car when a place type is picked. */
+        private const val OVERVIEW_PLACES = 5
+
         const val REQ_PERMISSIONS = 1
         const val ROAD_LOOKUP_INTERVAL_MS = 1500L
         const val RECENTER_IDLE_ALPHA = 0.55f

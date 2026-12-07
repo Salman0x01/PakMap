@@ -25,6 +25,7 @@ object PlaceBadges {
         PoiFilter.PARKING to Style("P", Color.parseColor("#4A78C2")),
         PoiFilter.CAR to Style("🔧", Color.parseColor("#707A86")),
         PoiFilter.MARKET to Style("🏪", Color.parseColor("#B0803A")),
+        PoiFilter.SHOP to Style("👜", Color.parseColor("#9A5BB0")),
     )
 
     /** Badge for a nearby-search result, or null if its category isn't a selectable type. */

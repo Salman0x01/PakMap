@@ -7,6 +7,7 @@ import android.view.ScaleGestureDetector
 import android.view.ViewConfiguration
 import org.oscim.android.MapView
 import org.oscim.android.canvas.AndroidBitmap
+import org.oscim.core.BoundingBox
 import org.oscim.core.GeoPoint
 import org.oscim.core.MapPosition
 import org.oscim.core.Point
@@ -22,7 +23,13 @@ import org.oscim.theme.ThemeLoader
 import org.oscim.theme.internal.VtmThemes
 import org.oscim.backend.CanvasAdapter
 import org.oscim.utils.Parameters
+import org.oscim.layers.tile.vector.VectorTileLayer
+import org.oscim.tiling.TileSource
+import org.oscim.tiling.source.OkHttpEngine
 import org.oscim.tiling.source.mapfile.MapFileTileSource
+import org.oscim.tiling.source.mvt.OpenMapTilesMvtTileSource
+import pk.pakmap.feature.map.online.OnlineMapClient
+import pk.pakmap.feature.map.online.TileUrl
 import org.oscim.tiling.source.mapfile.MultiMapFileTileSource
 import pk.pakmap.core.location.Fix
 import pk.pakmap.core.location.Geo
@@ -104,6 +111,7 @@ class MapController(private val mapView: MapView) {
     private var lastFix: Fix? = null
     private var shownHeading = 0f
     private var zoomOffset = 0.0
+    private var shownSpeedKmh = 0f
 
     // Eased camera values
     private var camZoom = SpeedZoom.zoomFor(0f)
@@ -116,40 +124,73 @@ class MapController(private val mapView: MapView) {
     private var resumed = false
     private var lastFrameMs = 0L
 
+    /** Where the base map comes from. */
+    sealed interface BaseMap {
+        /** A Mapsforge `.map` file on the stick / SD card / internal storage. */
+        data class Offline(val file: File) : BaseMap
+
+        /** Online vector tiles (OpenMapTiles schema) downloaded by [client] (which owns the tile cache). */
+        data class Online(val tiles: TileUrl, val client: OnlineMapClient) : BaseMap
+    }
+
+    /** True when the base map is the online one. */
+    var isOnline = false
+        private set
+
+    /** Online mode: the offline building overlay drawn on top of the online base map. */
+    private var overlayLayer: VectorTileLayer? = null
+    private var baseBuildings: BuildingLayer? = null
+    private var baseLayer: VectorTileLayer? = null
+    private var onlineClient: OnlineMapClient? = null
+
+    /** Online: switches to newer map data (a new tile address) without rebuilding the map. */
+    fun updateOnlineTiles(tiles: TileUrl) {
+        val layer = baseLayer ?: return
+        val client = onlineClient ?: return
+        layer.setTileSource(onlineSource(BaseMap.Online(tiles, client)))
+        map.clearMap()
+    }
+
     /**
-     * Opens [mapFile] (plus optional [overlays], e.g. the building-footprint map) and builds the
-     * layer stack. Returns false if the base map is unreadable; a broken overlay is skipped.
+     * Opens [base] (plus optional [overlays], e.g. the building-footprint map) and builds the
+     * layer stack. Returns false if an offline base map is unreadable; a broken overlay is
+     * skipped. [radarMap] feeds the radar (it reads `.map` files only; null = no radar roads).
      */
     fun open(
-        mapFile: File,
+        base: BaseMap,
         startLat: Double,
         startLon: Double,
         mapStyle: MapStyle,
         mode: ViewMode,
         overlays: List<File> = emptyList(),
+        radarMap: File? = (base as? BaseMap.Offline)?.file,
     ): Boolean {
-        val baseSource = mapFileSource(mapFile) ?: return false
-        if (radar != null) radarSource = RadarSource(mapFile) // its own reader thread
         val usable = overlays.mapNotNull { f ->
             mapFileSource(f).also { if (it == null) Log.w("PakMap", "Overlay map ${f.name} unreadable; skipped") }
         }
-        val source = if (usable.isEmpty()) {
-            baseSource
-        } else {
-            MultiMapFileTileSource().apply {
-                add(baseSource)
-                // Overlays only carry street-level detail; never read them at overview zooms.
-                usable.forEach { add(it, OVERLAY_MIN_ZOOM, MAX_ZOOM) }
-                setPreferredLanguage("en")
+        isOnline = base is BaseMap.Online
+        val source: TileSource = when (base) {
+            is BaseMap.Offline -> {
+                val baseSource = mapFileSource(base.file) ?: return false
+                if (usable.isEmpty()) baseSource else multiSource(usable, baseSource)
             }
+            is BaseMap.Online -> onlineSource(base).also { onlineClient = base.client }
         }
+        if (radar != null && radarMap != null) radarSource = RadarSource(radarMap) // its own reader thread
 
         // Zoom past the engine's default 20 so the cockpit camera can sit at street level.
         map.viewport().setMaxZoomLevel(MAX_ZOOM)
-        val base = map.setBaseMap(source)
+        val baseLayer = map.setBaseMap(source).also { this.baseLayer = it }
         // 3D buildings from zoom 15 (VTM default is 17 — too late for a driving view).
-        map.layers().add(BuildingLayer(map, base, BUILDINGS_MIN_ZOOM, map.viewport().maxZoomLevel, false, false))
-        map.layers().add(LabelLayer(map, base))
+        baseBuildings = buildingLayer(baseLayer).also { map.layers().add(it) }
+        if (isOnline && usable.isNotEmpty()) {
+            // Online data has few buildings in Pakistan: draw the offline footprints on top.
+            val layer = VectorTileLayer(map, multiSource(usable, base = null))
+            map.layers().add(layer)
+            map.layers().add(buildingLayer(layer))
+            overlayLayer = layer
+        }
+        map.layers().add(LabelLayer(map, baseLayer))
         routeOverlay = RouteOverlay(map, mapView.resources.displayMetrics.density).also { it.addTo(map.layers()) }
         placeMarkers = PlaceMarkers(map, mapView.resources.displayMetrics.density).also {
             it.onTap = { place -> onPlaceMarkerTapped?.invoke(place) }
@@ -178,6 +219,27 @@ class MapController(private val mapView: MapView) {
         watchUserGestures()
         return true
     }
+
+    private fun buildingLayer(layer: VectorTileLayer) =
+        BuildingLayer(map, layer, BUILDINGS_MIN_ZOOM, map.viewport().maxZoomLevel, false, false)
+
+    /** [base] (if any) plus [overlays]; overlays only carry street-level detail, never read at overview zooms. */
+    private fun multiSource(overlays: List<MapFileTileSource>, base: MapFileTileSource?) = MultiMapFileTileSource().apply {
+        base?.let { add(it) }
+        overlays.forEach { add(it, OVERLAY_MIN_ZOOM, MAX_ZOOM) }
+        setPreferredLanguage("en")
+    }
+
+    /** OpenMapTiles vector tiles; English names where mapped (Pakistan's are often Urdu-only). */
+    private fun onlineSource(base: BaseMap.Online): TileSource =
+        OpenMapTilesMvtTileSource.builder()
+            .url(base.tiles.base)
+            .tilePath(base.tiles.path)
+            .locale("en")
+            .zoomMin(0)
+            .zoomMax(MAX_ZOOM)
+            .httpFactory(OkHttpEngine.OkHttpFactory(base.client.http.newBuilder()))
+            .build()
 
     /** A checked (openable) map file source, closed again so the renderer opens its own handle. */
     private fun mapFileSource(file: File): MapFileTileSource? {
@@ -212,10 +274,31 @@ class MapController(private val mapView: MapView) {
         scheduleFrame()
     }
 
+    /** ◎ goes back to the automatic, speed-based zoom (false: keep the driver's zoom offset). */
+    var recenterResetsZoom = true
+
+    /** Current zoom, reported whenever the driver zooms or recenters (for an on-screen readout). */
+    data class ZoomState(
+        /** Map zoom level (VTM scale = 2^level). */
+        val level: Double,
+        /** Magnification relative to the automatic zoom: 1 = auto, 2 = one step closer, 0.5 = one step out. */
+        val factor: Double,
+        /** Following the car at the automatic zoom. */
+        val isAuto: Boolean,
+    )
+
+    var onZoomChanged: ((ZoomState) -> Unit)? = null
+
+    private fun reportZoom(level: Double) {
+        val auto = autoZoom(shownSpeedKmh)
+        onZoomChanged?.invoke(ZoomState(level, 2.0.pow(level - auto), isFollowing && zoomOffset == 0.0))
+    }
+
     fun recenter() {
-        zoomOffset = 0.0
+        if (recenterResetsZoom) zoomOffset = 0.0
         setFollowing(true, "recenter")
         scheduleFrame()
+        reportZoom(followZoom(shownSpeedKmh))
     }
 
     fun zoomIn() = zoomBy(+1.0)
@@ -261,7 +344,10 @@ class MapController(private val mapView: MapView) {
     }
 
     /** Badges for nearby places of the selected types (empty list clears them). */
-    fun showPlaceMarkers(places: List<PlaceMarker>) = placeMarkers.show(places)
+    fun showPlaceMarkers(places: List<PlaceMarker>) {
+        // GPS can report before the map exists (online map still loading, or no map installed).
+        if (::placeMarkers.isInitialized) placeMarkers.show(places)
+    }
 
     /** Badge on the map at the next turn; [key] changes when the turn changes (null hides it). */
     fun setTurnBadge(key: Any?, at: LatLon?, icon: android.graphics.Bitmap?) = routeOverlay.setTurnBadge(key, at, icon)
@@ -272,13 +358,28 @@ class MapController(private val mapView: MapView) {
     /** Zooms out to show the whole route (route preview); pauses following. */
     fun showRouteOverview() {
         val bounds = routeOverlay.bounds() ?: return
-        setFollowing(false, "route overview")
+        showOverview(bounds, "route overview", OVERVIEW_MARGIN)
+    }
+
+    /**
+     * Frames [points] (e.g. the car and the nearest places of a chosen type) from above, so
+     * results a few km away are visible at once; following resumes on ◎ or auto-recenter.
+     */
+    fun showOverview(points: List<LatLon>) {
+        if (points.size < 2 || !::placeMarkers.isInitialized) return
+        val bounds = BoundingBox(points.map { GeoPoint(it.lat, it.lon) })
+        showOverview(bounds, "places overview", PLACES_OVERVIEW_MARGIN)
+    }
+
+    private fun showOverview(bounds: BoundingBox, reason: String, margin: Float) {
+        setFollowing(false, reason)
+        lastTouchMs = nowMs() // counts as interaction: auto-recenter waits its usual time
         map.viewport().setMapViewCenter(0f, 0f)
         map.getMapPosition(position)
         position.setBearing(0f)
         position.setTilt(0f)
         map.setMapPosition(position)
-        map.animator().animateTo(MODE_ANIM_MS * 2, bounds.extendMargin(OVERVIEW_MARGIN))
+        map.animator().animateTo(MODE_ANIM_MS * 2, bounds.extendMargin(margin))
     }
 
     /**
@@ -293,7 +394,7 @@ class MapController(private val mapView: MapView) {
     ) {
         /** Theme categories to enable. */
         fun categories(): Set<String> = buildSet {
-            if (buildings3d) add("buildings-3d")
+            if (buildings3d) add(CATEGORY_BUILDINGS_3D)
             for (id in placeIds) add(if (id in highlighted) "hl-$id" else "poi-$id")
         }
     }
@@ -334,25 +435,42 @@ class MapController(private val mapView: MapView) {
 
     private var themeLoaded = false
     private var themeRequest = 0
-    private val themeCache = LinkedHashMap<MapStyle, IRenderTheme>()
+    private val themeCache = LinkedHashMap<MapStyle, Themes>()
     private val themeLoader = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "pakmap-theme").apply { priority = Thread.MIN_PRIORITY }
     }
 
-    private fun loadTheme(s: MapStyle): IRenderTheme {
-        val file = if (s.night) THEME_NIGHT else THEME_DAY
-        val categories = s.categories()
-        return try {
-            ThemeLoader.load(AssetsRenderTheme(mapView.context.assets, "", file) { categories })
+    /** The base map's theme and, online, the building overlay's. */
+    private class Themes(val base: IRenderTheme, val overlay: IRenderTheme?)
+
+    private fun loadTheme(s: MapStyle): Themes {
+        val offlineFile = if (s.night) THEME_NIGHT else THEME_DAY
+        if (!isOnline) return Themes(loadAssetTheme(offlineFile, s.categories()), null)
+        val base = try {
+            ThemeLoader.load(AssetsRenderTheme(mapView.context.assets, "", if (s.night) THEME_ONLINE_NIGHT else THEME_ONLINE_DAY))
         } catch (e: Exception) {
-            // A broken theme must never stop the map: fall back to VTM's built-in car theme.
-            Log.e("PakMap", "Theme $file failed to load; using built-in theme", e)
-            ThemeLoader.load(VtmThemes.MOTORIDER)
+            Log.e("PakMap", "Online theme failed to load; using built-in theme", e)
+            ThemeLoader.load(VtmThemes.OPENMAPTILES)
         }
+        val overlay = overlayLayer?.let {
+            loadAssetTheme(offlineFile, if (s.buildings3d) setOf(CATEGORY_BUILDINGS_3D) else emptySet())
+        }
+        return Themes(base, overlay)
     }
 
-    private fun applyTheme(theme: IRenderTheme) {
-        map.setTheme(theme)
+    private fun loadAssetTheme(file: String, categories: Set<String>): IRenderTheme = try {
+        ThemeLoader.load(AssetsRenderTheme(mapView.context.assets, "", file) { categories })
+    } catch (e: Exception) {
+        // A broken theme must never stop the map: fall back to VTM's built-in car theme.
+        Log.e("PakMap", "Theme $file failed to load; using built-in theme", e)
+        ThemeLoader.load(VtmThemes.MOTORIDER)
+    }
+
+    private fun applyTheme(themes: Themes) {
+        map.setTheme(themes.base) // the base layer is the first vector layer
+        overlayLayer?.let { layer -> themes.overlay?.let(layer::setTheme) }
+        // The online theme always extrudes buildings; the setting switches its building layer.
+        if (isOnline) baseBuildings?.isEnabled = style.buildings3d
         themeLoaded = true
         map.updateMap(true)
     }
@@ -402,6 +520,7 @@ class MapController(private val mapView: MapView) {
     private fun renderFrame(nowMs: Long, dt: Double) {
         val pose = smoother.frame(nowMs) ?: return
         shownHeading = pose.headingDeg
+        shownSpeedKmh = pose.speedKmh
         shownLat = pose.lat
         shownLon = pose.lon
         carLayer.setPosition(pose.lat, pose.lon, 0f) // no accuracy ring: a car, not a dot
@@ -488,8 +607,11 @@ class MapController(private val mapView: MapView) {
         if (isFollowing) {
             zoomOffset = (zoomOffset + delta).coerceIn(MIN_ZOOM_OFFSET, MAX_ZOOM_OFFSET)
             scheduleFrame()
+            reportZoom(followZoom(shownSpeedKmh))
         } else {
             map.animator().animateZoom(MODE_ANIM_MS, 2.0.pow(delta), 0f, 0f)
+            map.getMapPosition(position)
+            reportZoom((ln(position.scale) / ln(2.0) + delta).coerceIn(MIN_ZOOM.toDouble(), MAX_ZOOM.toDouble()))
         }
     }
 
@@ -666,6 +788,10 @@ class MapController(private val mapView: MapView) {
 
         private const val THEME_DAY = "themes/pakmap-day.xml"
         private const val THEME_NIGHT = "themes/pakmap-night.xml"
+        /** Online base map themes (OpenMapTiles schema), same palettes as the offline ones. */
+        private const val THEME_ONLINE_DAY = "themes/online-day.xml"
+        private const val THEME_ONLINE_NIGHT = "themes/online-night.xml"
+        private const val CATEGORY_BUILDINGS_3D = "buildings-3d"
 
         /** Two fingers turning this much while following = the driver wants to rotate the map. */
         private const val TWIST_START_DEG = 12f
@@ -694,6 +820,8 @@ class MapController(private val mapView: MapView) {
         private const val TILT_TAU_SEC = 0.4
         private const val MODE_ANIM_MS = 400L
         private const val OVERVIEW_MARGIN = 1.25f
+        /** Wider: place badges must clear the buttons along the screen edges. */
+        private const val PLACES_OVERVIEW_MARGIN = 1.6f
         private const val BUILDINGS_MIN_ZOOM = 15
         private const val OVERLAY_MIN_ZOOM = 14
         private const val THEME_CACHE_SIZE = 2

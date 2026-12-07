@@ -64,15 +64,21 @@ class SearchRepository(private val dbFile: File) : AutoCloseable {
         if (categories.isEmpty()) return emptyList()
         val database = open()
         val marks = categories.joinToString(",") { "?" }
+        // Nearest first (flat-earth squared distance, longitude scaled by cos² of the latitude),
+        // so the cap keeps the closest places even in dense city centres.
         val sql = """
             SELECT name, kind, category, area, lat, lon, rank FROM place
             WHERE category IN ($marks) AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
-            LIMIT 2000
+            ORDER BY (lat - ?) * (lat - ?) + (lon - ?) * (lon - ?) * ?
+            LIMIT $NEARBY_CANDIDATES
         """
+        val cos = Math.cos(Math.toRadians(near.lat))
+        val order = listOf(near.lat, near.lat, near.lon, near.lon, cos * cos)
         for (radiusKm in NEARBY_RADII_KM) {
             val dLat = radiusKm / 111.0
-            val dLon = radiusKm / (111.0 * Math.cos(Math.toRadians(near.lat)))
-            val args = categories + listOf(near.lat - dLat, near.lat + dLat, near.lon - dLon, near.lon + dLon).map { it.toString() }
+            val dLon = radiusKm / (111.0 * cos)
+            val box = listOf(near.lat - dLat, near.lat + dLat, near.lon - dLon, near.lon + dLon)
+            val args = categories + (box + order).map { it.toString() }
             val found = database.rawQuery(sql, args.toTypedArray()).use { c ->
                 buildList {
                     while (c.moveToNext()) {
@@ -169,5 +175,7 @@ class SearchRepository(private val dbFile: File) : AutoCloseable {
         const val MAX_RESULTS = 60
         val NEARBY_RADII_KM = listOf(3.0, 10.0, 30.0, 100.0)
         const val NEARBY_MIN_RESULTS = 15
+        /** Rows read per nearby lookup (nearest first) before the exact distance sort. */
+        const val NEARBY_CANDIDATES = 500
     }
 }

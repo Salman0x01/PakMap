@@ -293,6 +293,21 @@
         android:layout_marginBottom="14dp"
         android:visibility="gone" />
 
+    <!-- Zoom readout beside the zoom buttons, shown briefly while zooming -->
+    <TextView
+        android:id="@+id/zoom_badge"
+        style="@style/RoadName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="none"
+        android:maxLines="2"
+        android:textSize="15sp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="72dp"
+        android:layout_marginBottom="150dp"
+        android:gravity="center"
+        android:visibility="gone" />
+
     <!-- Map controls (bottom-right, compact) -->
     <LinearLayout
         android:layout_width="wrap_content"

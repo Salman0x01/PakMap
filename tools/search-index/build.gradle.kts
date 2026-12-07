@@ -1,5 +1,6 @@
-// PC-side tool: builds the offline search database (SQLite FTS4) from a mapsforge .map file.
-//   gradlew :tools:search-index:run --args="<input.map> <output.db>"
+// PC-side tool: builds the offline search database (SQLite FTS4) from a mapsforge .map file,
+// optionally merging extra places (Overture, tools/places/fetch_overture_places.py).
+//   gradlew :tools:search-index:run --args="<input.map> <output.db> [--places <places.csv.gz>]"
 plugins {
     application
 }
@@ -16,4 +17,10 @@ application {
 dependencies {
     implementation(libs.vtm.core)
     implementation(libs.sqlite.jdbc)
+    testImplementation(libs.junit)
+}
+
+// Relative paths in --args are resolved from the project root, as the docs show them.
+tasks.named<JavaExec>("run") {
+    workingDir = rootProject.projectDir
 }

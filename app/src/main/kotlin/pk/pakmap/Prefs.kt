@@ -24,7 +24,15 @@ internal class Prefs(context: Context) {
         if (deg != null) sp.edit().putFloat(KEY_HEADING, deg).apply()
     }
 
+    /** Online map tile address from the last successful check (null: never online). */
+    fun onlineTileUrl(): String? = sp.getString(KEY_ONLINE_TILES, null)
+
+    fun saveOnlineTileUrl(template: String) {
+        sp.edit().putString(KEY_ONLINE_TILES, template).apply()
+    }
+
     private companion object {
+        const val KEY_ONLINE_TILES = "online_tile_url"
         const val KEY_HEADING = "last_heading"
         const val KEY_LAT = "last_lat"
         const val KEY_LON = "last_lon"

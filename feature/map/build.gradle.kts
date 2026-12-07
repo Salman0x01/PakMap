@@ -11,4 +11,7 @@ dependencies {
     api(libs.vtm.core)
     api(libs.vtm.android)
     implementation(libs.vtm.themes)
+    implementation(libs.vtm.mvt)
+    implementation(libs.vtm.http)
+    testImplementation(libs.orgjson) // TileJSON parsing (Android has org.json built in)
 }

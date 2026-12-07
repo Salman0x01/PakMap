@@ -87,6 +87,14 @@ internal object DeviceReport {
             if (all.isEmpty()) appendLine("  none")
             all.forEach { appendLine("  ${it.name} — ${it.vendor} (type ${it.type})") }
         }
+        section("Text-to-speech") {
+            // Engines installed for speech (Pico, Google, vendor). None = PakMap's built-in voice is used.
+            val engines = context.packageManager.queryIntentServices(
+                android.content.Intent(android.speech.tts.TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0,
+            ).map { it.serviceInfo.packageName }
+            line("Engines", engines.ifEmpty { listOf("none (PakMap uses its own recorded voice)") }.joinToString())
+            line("Default engine", android.provider.Settings.Secure.getString(context.contentResolver, "tts_default_synth") ?: "not set")
+        }
         section("Cameras") {
             @Suppress("DEPRECATION")
             val n = runCatching { android.hardware.Camera.getNumberOfCameras() }.getOrDefault(-1)

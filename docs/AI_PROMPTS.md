@@ -57,7 +57,10 @@ Steps:
 4. Routing: compute every 5x5-degree BRouter tile overlapping the bounding box
    (name = E/W{floor(lon/5)*5}_N/S{floor(lat/5)*5}, e.g. E70_N30) and download each from
    https://brouter.de/brouter/segments4/<tile>.rd5. Verify each file is non-empty.
-5. Search index: ./gradlew :tools:search-index:run --args="<map> <db>" (gradlew.bat on Windows).
+5. Search index (docs/MAPS.md step 3): first download Overture places with
+   tools/places/fetch_overture_places.py (LATEST release, the bounding box, --country <ISO code>),
+   then ./gradlew :tools:search-index:run --args="<map> <db> --places <places.csv.gz>"
+   (gradlew.bat on Windows). Report the "... added, ... already in the map" line.
 6. 3D buildings:
    a. Create a Python venv, install duckdb, and run tools/buildings/fetch_overture.py with the
       LATEST Overture release (check https://docs.overturemaps.org/release-notes/) and the
@@ -116,7 +119,9 @@ search index and routing tiles — without 3D buildings.
 
 Read docs/MAPS.md steps 1, 3, 4 and 5 first, then:
 1. Download the Mapsforge map for [COUNTRY] (download.mapsforge.org/maps/v5/...).
-2. Build the search index with :tools:search-index:run.
+2. Build the search index with :tools:search-index:run, merging Overture places
+   (tools/places/fetch_overture_places.py with the latest release, the bounding box and
+   --country; needs a Python venv with duckdb) via --places.
 3. Download all BRouter segments4 tiles covering [COUNTRY]'s bounding box.
 4. Arrange them as PakMap/maps, PakMap/search, PakMap/routing/segments4 under
    data/out/[country]/ and list the files with sizes.
@@ -150,7 +155,9 @@ Do not change the app's code or package name.
 ```text
 Goal: put PakMap on a USB stick for an old Android head unit.
 
-Files to copy: the APK at [PATH TO APK] and the folder [PATH TO .../PakMap].
+Files to copy: the APK at [PATH TO APK] and the folder [PATH TO .../PakMap]
+(if I have no map data, copy only the APK: PakMap then downloads the map over Wi-Fi —
+see README "Online mode").
 1. List the disks/volumes and identify the USB stick by its size and name. SHOW ME which disk
    you think it is and WAIT for my confirmation before changing anything.
 2. If it is not FAT32 with an MBR partition table (old head units cannot read GPT/exFAT or
@@ -195,7 +202,8 @@ OpenStreetMap, routing and Overture data.
 
 Read docs/MAPS.md first. My current files are in [PATH TO PakMap folder].
 1. Download the newest Mapsforge map and BRouter tiles (same names as before).
-2. Rebuild the search index from the new map.
+2. Fetch Overture places with the newest release (tools/places/fetch_overture_places.py) and
+   rebuild the search index from the new map with --places; report places before/after.
 3. Rebuild the 3D buildings with the newest Overture release (test area first, then all).
 4. Compare old vs new sizes and counts and report them; put the new set in a new folder
    (do not overwrite the old one until I confirm).
@@ -213,7 +221,8 @@ You are in the PakMap repository. My head unit has this problem: [DESCRIBE IT, e
 Attached / pasted: [the head-unit-report.txt from Settings → Head unit → Head-unit report,
 and/or photos of the screen].
 
-1. Read README.md (Installing in the car, Head-unit tools, Known limitations) and the code that
+1. Read README.md (Installing in the car, Online mode, Head-unit tools, Known limitations),
+   docs/CONFIGURATION.md (settings, map source, data folders, files written) and the code that
    is involved (for storage: core/storage/.../PakMapFiles.kt; GPS: core/location; map:
    feature/map).
 2. Explain the most likely cause in plain language, pointing to the evidence in the report.

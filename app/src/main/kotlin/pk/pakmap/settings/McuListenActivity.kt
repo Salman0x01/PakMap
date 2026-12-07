@@ -2,6 +2,7 @@ package pk.pakmap.settings
 
 import android.app.Activity
 import android.os.Build
+import android.system.Os
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -36,14 +37,17 @@ class McuListenActivity : Activity() {
         startButton = findViewById(R.id.mcu_start)
         findViewById<View>(R.id.mcu_close).setOnClickListener { finish() }
         startButton.setOnClickListener { if (recorder == null) start() else recorder?.stop() }
-        mapOf(
+        markButtons = mapOf(
             R.id.mcu_mark_p to "gear P",
             R.id.mcu_mark_r to "gear R",
             R.id.mcu_mark_n to "gear N",
             R.id.mcu_mark_d to "gear D",
             R.id.mcu_mark_lights to "LIGHTS switched",
             R.id.mcu_mark_button to "STEERING button",
-        ).forEach { (id, label) -> findViewById<View>(id).setOnClickListener { recorder?.mark(label) } }
+        ).map { (id, label) ->
+            findViewById<View>(id).apply { setOnClickListener { onMark(label) } }
+        }
+        setMarksEnabled(false)
         val ports = SerialRecorder.readablePorts()
         status.text = if (ports.isEmpty()) getString(R.string.mcu_no_ports)
         else getString(R.string.mcu_ready, ports.joinToString { it.path }, DURATION_MS / 1000)
@@ -63,6 +67,9 @@ class McuListenActivity : Activity() {
         liveLog = log
         rec.onLine = { log.line(it) } // every line hits the files as it happens
         startedAt = System.currentTimeMillis()
+        markCount = 0
+        lastMark = null
+        setMarksEnabled(true)
         startButton.setText(R.string.mcu_stop)
         main.post(tick)
         Thread({
@@ -77,6 +84,25 @@ class McuListenActivity : Activity() {
     }
 
     private var liveLog: AppendLog? = null
+    private var markButtons: List<View> = emptyList()
+    private var lastMark: String? = null
+    private var markCount = 0
+
+    /**
+     * Marks only mean something inside a recording, so the buttons are enabled only while one runs
+     * and every tap is confirmed on screen (a silent tap after the end left earlier logs unmarked).
+     */
+    private fun onMark(label: String) {
+        val rec = recorder ?: return
+        rec.mark(label)
+        markCount++
+        lastMark = label
+        main.removeCallbacks(tick) // run it now; it reschedules itself, so keep a single loop
+        tick.run()
+    }
+
+    private fun setMarksEnabled(on: Boolean) =
+        markButtons.forEach { it.isEnabled = on; it.alpha = if (on) 1f else 0.4f }
 
     /**
      * The live log goes to the USB stick (if the app can write there) AND internal storage, so a
@@ -88,7 +114,7 @@ class McuListenActivity : Activity() {
         val targets = (folders.filter { files.isRemovable(it) }.take(1) + folders.filterNot { files.isRemovable(it) }.take(1))
             .ifEmpty { folders.take(1) }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return AppendLog(targets.map { File(it, "mcu-listen-$stamp.txt") }).apply {
+        return AppendLog(targets.map { File(it, "mcu-listen-$stamp.txt") }, ::fileIdentity).apply {
             line("PakMap MCU listen  ${Date()}")
             line("${Build.MANUFACTURER} ${Build.MODEL} (${Build.HARDWARE}), Android ${Build.VERSION.RELEASE}")
             line("ports: " + SerialRecorder.readablePorts().joinToString { it.path })
@@ -98,12 +124,17 @@ class McuListenActivity : Activity() {
         }
     }
 
+    /** Device + inode: the same file seen through two mount paths gives the same identity. */
+    private fun fileIdentity(f: File): String =
+        runCatching { Os.stat(f.path).let { "${it.st_dev}:${it.st_ino}" } }.getOrElse { f.canonicalPath }
+
     private val tick: Runnable = object : Runnable {
         override fun run() {
             val rec = recorder ?: return
             liveLog?.flush()
             val left = (DURATION_MS - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0) / 1000
             status.text = getString(R.string.mcu_recording, left) + "\n" +
+                (lastMark?.let { getString(R.string.mcu_marked, markCount, it) + "\n" } ?: "") +
                 rec.stats.joinToString("\n") { "${it.port.name}: ${it.bytes} bytes" + (it.error?.let { e -> "  ($e)" } ?: "") } +
                 "\n" + liveLog?.files.orEmpty().joinToString("\n") { getString(R.string.mcu_writing, it.path) }
             main.postDelayed(this, TICK_MS)
@@ -114,6 +145,7 @@ class McuListenActivity : Activity() {
         main.removeCallbacks(tick)
         recorder = null
         liveLog = null
+        setMarksEnabled(false)
         startButton.setText(R.string.mcu_start)
         val totals = rec.stats.joinToString("\n") { s ->
             "${s.port.name}: ${s.bytes} bytes" + (if (s.looksLikeGps) " (GPS)" else "") + (s.error?.let { "  ($it)" } ?: "")
@@ -126,7 +158,7 @@ class McuListenActivity : Activity() {
     }
 
     private companion object {
-        const val DURATION_MS = 60_000L
+        const val DURATION_MS = 180_000L
         /** Screen update and flush-to-drive interval. */
         const val TICK_MS = 1_000L
     }

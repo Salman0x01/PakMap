@@ -8,11 +8,24 @@ import java.io.FileOutputStream
  * line and flushed as it goes, so nothing recorded is lost if the unit stops mid-way. A target
  * that fails (stick pulled out, read-only mount) is dropped; the others keep going.
  */
-internal class AppendLog(files: List<File>) {
+internal class AppendLog(
+    files: List<File>,
+    /**
+     * Identifies the physical file behind a path, read after it is opened. Head units expose the
+     * same storage under several paths (bind mounts, FUSE views), and opening one file twice
+     * would write every line twice; a target whose identity was already seen is skipped.
+     */
+    identity: (File) -> String = { it.canonicalPath },
+) {
 
-    private val outs = files.mapNotNull { f ->
-        runCatching { f to FileOutputStream(f, true) }.getOrNull()
-    }.toMutableList()
+    private val outs: MutableList<Pair<File, FileOutputStream>> = run {
+        val seen = HashSet<String>()
+        files.mapNotNull { f ->
+            val out = runCatching { FileOutputStream(f, true) }.getOrNull() ?: return@mapNotNull null
+            val id = runCatching { identity(f) }.getOrDefault(f.absolutePath)
+            if (seen.add(id)) f to out else { runCatching { out.close() }; null }
+        }.toMutableList()
+    }
 
     /** Files still being written. */
     val files: List<File> get() = synchronized(outs) { outs.map { it.first } }

@@ -24,6 +24,7 @@ class SettingsStore(context: Context) {
             voiceRepeatSec = int("voice_repeat", d.voiceRepeatSec, 3..120),
             overspeedBeep = bool("overspeed_beep", d.overspeedBeep),
             overspeedVoice = bool("overspeed_voice", d.overspeedVoice),
+            builtInVoice = bool("built_in_voice", d.builtInVoice),
             preferMapSpeedLimits = bool("prefer_map_limits", d.preferMapSpeedLimits),
             limits = SpeedLimitSettings(
                 motorway = int("limit_motorway", l.motorway, LIMIT_RANGE),
@@ -50,9 +51,12 @@ class SettingsStore(context: Context) {
             nightMode = enumValue("night_mode", d.nightMode),
             snapToRoad = bool("snap_to_road", d.snapToRoad),
             showMiniMap = bool("show_minimap", d.showMiniMap),
+            mapSource = enumValue("map_source", d.mapSource),
+            onlineCacheMb = int("online_cache_mb", d.onlineCacheMb, ONLINE_CACHE_RANGE_MB),
             buildings3d = bool("buildings_3d", d.buildings3d),
             textSize = enumValue("text_size", d.textSize),
             autoRecenterSec = int("auto_recenter", d.autoRecenterSec, 0..120),
+            recenterAutoZoom = bool("recenter_auto_zoom", d.recenterAutoZoom),
             phoneAppPackage = prefs.getString("phone_app", null)?.takeIf { it.isNotBlank() },
             highlightedPlaces = prefs.getStringSet("highlighted_places", null)?.toSet() ?: d.highlightedPlaces,
             recordTrips = bool("record_trips", d.recordTrips),
@@ -70,6 +74,7 @@ class SettingsStore(context: Context) {
             .remove("overspeed_repeat")
             .putBoolean("overspeed_beep", s.overspeedBeep)
             .putBoolean("overspeed_voice", s.overspeedVoice)
+            .putBoolean("built_in_voice", s.builtInVoice)
             .putBoolean("prefer_map_limits", s.preferMapSpeedLimits)
             .putInt(KEY_LIMITS_REV, LIMITS_REV)
             .putInt("limit_motorway", s.limits.motorway)
@@ -90,9 +95,12 @@ class SettingsStore(context: Context) {
             .putString("night_mode", s.nightMode.name)
             .putBoolean("snap_to_road", s.snapToRoad)
             .putBoolean("show_minimap", s.showMiniMap)
+            .putString("map_source", s.mapSource.name)
+            .putInt("online_cache_mb", s.onlineCacheMb)
             .putBoolean("buildings_3d", s.buildings3d)
             .putString("text_size", s.textSize.name)
             .putInt("auto_recenter", s.autoRecenterSec)
+            .putBoolean("recenter_auto_zoom", s.recenterAutoZoom)
             .putString("phone_app", s.phoneAppPackage)
             .putStringSet("highlighted_places", s.highlightedPlaces)
             .putBoolean("record_trips", s.recordTrips)
@@ -121,5 +129,6 @@ class SettingsStore(context: Context) {
         private const val OLD_HIGHWAY_DEFAULT = 100
         const val FILE = "pakmap_settings"
         val LIMIT_RANGE = 10..160
+        val ONLINE_CACHE_RANGE_MB = 50..4000
     }
 }

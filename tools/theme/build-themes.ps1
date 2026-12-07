@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Generates the PakMap map themes (day + night) from pakmap-theme.template.xml.
+  Generates the PakMap map themes (day + night) from pakmap-theme.template.xml, and the online
+  map themes (online-day / online-night) from online-theme.template.xml with the same palettes.
 
   - Colours are calm and low-glare for long drives (day: warm off-white, sage greens, soft blue;
     night: deep slate blue, dimmed roads and labels — no dazzling brights).
@@ -19,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 # id, OSM key, OSM values, icon, zoom for the normal icon
 $places = @(
     @{ id = 'fuel';     k = 'amenity'; v = 'fuel';                                  icon = 'transport/fuel.svg';               zoom = 14 }
-    @{ id = 'food';     k = 'amenity'; v = 'restaurant|fast_food|cafe|food_court';  icon = 'food/restaurant.svg';              zoom = 17 }
+    @{ id = 'food';     k = 'amenity|shop'; v = 'restaurant|fast_food|cafe|food_court|ice_cream|bakery'; icon = 'food/restaurant.svg'; zoom = 17 }
     @{ id = 'hotel';    k = 'tourism'; v = 'hotel|motel|guest_house|hostel';        icon = 'accommodation/hotel2.svg';         zoom = 16 }
     @{ id = 'hospital'; k = 'amenity'; v = 'hospital|clinic|doctors';               icon = 'health/hospital.svg';              zoom = 14 }
     @{ id = 'pharmacy'; k = 'amenity'; v = 'pharmacy';                              icon = 'health/pharmacy.svg';              zoom = 17 }
@@ -27,8 +28,10 @@ $places = @(
     @{ id = 'police';   k = 'amenity'; v = 'police';                                icon = 'amenity/police2.svg';              zoom = 14 }
     @{ id = 'mosque';   k = 'amenity|building'; v = 'place_of_worship|mosque';      icon = 'place_of_worship/islamic.svg';     zoom = 16 }
     @{ id = 'parking';  k = 'amenity'; v = 'parking';                               icon = 'transport/parking.svg';            zoom = 16 }
-    @{ id = 'car';      k = 'shop';    v = 'car_repair|tyres|car|car_parts';        icon = 'shopping/car_repair.svg';          zoom = 17 }
-    @{ id = 'market';   k = 'shop';    v = 'supermarket|convenience|mall|department_store'; icon = 'shopping/supermarket.svg'; zoom = 17 }
+    @{ id = 'car';      k = 'shop|amenity'; v = 'car_repair|tyres|car|car_parts|car_wash'; icon = 'shopping/car_repair.svg';    zoom = 17 }
+    @{ id = 'market';   k = 'shop|amenity'; v = 'supermarket|convenience|mall|department_store|marketplace'; icon = 'shopping/supermarket.svg'; zoom = 17 }
+    # Same values as SHOP_CATEGORIES in PoiFilter.kt ("shop" itself only comes from Overture, not the map).
+    @{ id = 'shop';     k = 'shop';    v = 'clothes|shoes|fabric|jewelry|electronics|mobile_phone|computer|hardware|doityourself|furniture|books|stationery|gift|variety_store|general|kiosk|butcher|greengrocer|confectionery|optician|cosmetics|sports|toys|bicycle|motorcycle'; icon = 'shopping/convenience.svg'; zoom = 17 }
 )
 
 $day = [ordered]@{
@@ -98,6 +101,19 @@ foreach ($theme in @(@{ name = 'pakmap-day'; palette = $day }, @{ name = 'pakmap
     $missing = [regex]::Matches($xml, '\{\{(\w+)\}\}') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
     if ($missing) { throw "$($theme.name): palette is missing: $($missing -join ', ')" }
     $xml = $xml -replace 'PakMap map theme TEMPLATE\. Do not edit the generated files', "GENERATED from tools/theme/pakmap-theme.template.xml ($($theme.name)). Do not edit by hand"
+    [IO.File]::WriteAllText((Join-Path $OutDir "$($theme.name).xml"), $xml, (New-Object Text.UTF8Encoding $false))
+    [xml]$check = $xml   # fails loudly on malformed XML
+    Write-Host "Wrote $($theme.name).xml"
+}
+
+# Online map themes (OpenMapTiles schema): the same palettes, so online looks like offline, day and night.
+$onlineTemplate = Get-Content (Join-Path $PSScriptRoot 'online-theme.template.xml') -Raw -Encoding UTF8
+foreach ($theme in @(@{ name = 'online-day'; palette = $day }, @{ name = 'online-night'; palette = $night })) {
+    $xml = $onlineTemplate
+    foreach ($k in $theme.palette.Keys) { $xml = $xml.Replace("{{$k}}", $theme.palette[$k]) }
+    $missing = [regex]::Matches($xml, '\{\{(\w+)\}\}') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+    if ($missing) { throw "$($theme.name): palette is missing: $($missing -join ', ')" }
+    $xml = $xml -replace 'PakMap ONLINE map theme TEMPLATE', "PakMap online map theme, GENERATED from tools/theme/online-theme.template.xml ($($theme.name)). Do not edit by hand"
     [IO.File]::WriteAllText((Join-Path $OutDir "$($theme.name).xml"), $xml, (New-Object Text.UTF8Encoding $false))
     [xml]$check = $xml   # fails loudly on malformed XML
     Write-Host "Wrote $($theme.name).xml"
