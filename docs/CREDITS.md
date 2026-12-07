@@ -1,5 +1,7 @@
 # Credits & third-party licenses
 
+PakMap is created by **Salman Khan** — [linkedin.com/in/salman0x01](https://www.linkedin.com/in/salman0x01/) — and released under the GNU GPL v3 (see `LICENSE`).
+
 ## 3D car model
 This work is based on "2019 Honda Civic Type R (FK8)"
 (https://sketchfab.com/3d-models/2019-honda-civic-type-r-fk8-8178eb7026084e6aad87bcb34aadb110)

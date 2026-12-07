@@ -172,7 +172,11 @@
 
     <!-- About / errors -->
     <string name="about_title">About PakMap</string>
-    <string name="about_body">Map data © OpenStreetMap contributors (ODbL). Map files: mapsforge.org.
+    <string name="about_body">PakMap is free software under the GNU General Public License v3 — you may use, share and change it. Source: github.com/Salman0x01/PakMap
+
+Created by Salman Khan — linkedin.com/in/salman0x01
+
+Map data © OpenStreetMap contributors (ODbL). Map files: mapsforge.org.
 
 3D buildings: Overture Maps Foundation (ODbL), including Google Open Buildings, Microsoft Global ML Building Footprints and Esri Community Maps.\n\nRouting: BRouter (MIT) with OpenStreetMap data.\n\nCar model based on \"2019 Honda Civic Type R (FK8)\" by DisneyCars (sketchfab.com/supercarmodels), licensed under CC-BY-4.0. Rendered to 2D sprites.\n\nMap engine: Mapsforge VTM (LGPL-3.0).</string>
     <string name="map_missing_title">Offline map not found</string>

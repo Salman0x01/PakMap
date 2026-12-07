@@ -7,8 +7,8 @@ guidance, speed-limit warnings, offline search and routing for all of Pakistan.
 
 Everything runs on the head unit itself. No account, no Google services, no tracking.
 
-> Status: private preview. It will be published as open source once it is ready. Data and
-> components are open (OpenStreetMap, Overture Maps, BRouter, Mapsforge VTM) — see
+> Status: preview. Free and open source under the **GNU GPL v3** ([LICENSE](LICENSE)). Data and
+> components are open too (OpenStreetMap, Overture Maps, BRouter, Mapsforge VTM) — see
 > [Credits & licences](#credits--licences).
 
 ![Driving with the radar mini-map](docs/screenshots/drive-2d-radar.png)
@@ -17,6 +17,7 @@ Everything runs on the head unit itself. No account, no Google services, no trac
 
 ## Contents
 
+- [The problem](#the-problem) · [Who it is for](#who-it-is-for)
 - [Screenshots](#screenshots)
 - [Capabilities](#capabilities)
 - [Requirements](#requirements)
@@ -24,13 +25,49 @@ Everything runs on the head unit itself. No account, no Google services, no trac
 - [Using PakMap](#using-pakmap)
 - [Settings](#settings)
 - [Head-unit tools](#head-unit-tools)
-- [Building from source](#building-from-source)
-- [Map data](#map-data) · [Other countries](#other-countries)
+- [Building the app](#building-the-app)
+- [Building the maps](#building-the-maps) (base map, 3D buildings, search, routing) · [Other countries](#other-countries)
 - [Project structure](#project-structure)
 - [Testing](#testing)
 - [Privacy & security](#privacy--security)
 - [Known limitations](#known-limitations)
-- [Credits & licences](#credits--licences)
+- [Credits & licences](#credits--licences) · [Licence](#licence) · [Contact](#contact)
+
+---
+
+## The problem
+
+Millions of cars in Pakistan (and many other countries) have an **Android head unit** —
+factory-fitted or dealer-installed — that is several years old:
+
+- **Old Android** (often 6.0), **little memory** (750 MB – 1 GB), a weak 32-bit chip, a
+  1024 × 600 screen and **no Google Play Store** (or one too old to install anything).
+- **Live map apps stop working**: they need a newer Android, Google services, a data
+  connection, or a subscription. Google Maps and Waze won't install; the pre-installed
+  navigation is outdated or Chinese-only; paid apps (e.g. Sygic) come with ads and licences.
+- **No internet in the car** most of the time, and mobile data is expensive for maps.
+- The unit's **GPS is mediocre**: positions arrive late and drift 10–40 m, so ordinary apps
+  draw the car beside the road, stutter, or face the wrong way.
+- **OpenStreetMap has very few buildings** in Pakistan, so offline maps look empty.
+
+So a perfectly good screen in the dashboard ends up showing a black screen or the radio.
+
+**PakMap's answer:** a small app that is installed from a USB stick, needs **no internet, no
+account and no Google**, runs smoothly on that old hardware, and carries the whole country
+offline — a modern 3D map with real buildings, search, turn-by-turn voice navigation and
+speed-limit warnings — while correcting the unit's GPS weaknesses in software.
+
+## Who it is for
+
+- **Drivers with an older Android head unit** (Android 6 or newer) whose navigation no longer
+  works or never did — especially in Pakistan, where it ships with a complete data set.
+- **People who drive offline** — no data plan in the car, rural roads, long trips between cities.
+- **Anyone who wants speed-limit awareness** with clear warnings, on motorways and in town.
+- **Tinkerers** who want to understand their unit: the built-in report, camera check and MCU
+  listener show what hardware and signals a head unit really has.
+- **Developers and mappers in other countries**: the code is open (GPL-3.0) and the data
+  pipeline is documented, so you can build a complete offline data set for your own country
+  ([Other countries](#other-countries)).
 
 ---
 
@@ -260,43 +297,192 @@ link (owned by Coagent's service, so only fragments can be sniffed); no CAN-bus 
 
 ---
 
-## Building from source
+## Building the app
 
-Requirements: **JDK 17** (Android Studio's bundled JBR works), Android SDK (compile SDK 37),
-Windows / Linux / macOS.
+### 1. Prerequisites
+
+| Tool | Version | Notes |
+|---|---|---|
+| JDK | 17 | Android Studio's bundled JBR works (`C:\Program Files\Android\Android Studio\jbr`) |
+| Android SDK | platform 37, build-tools | install with Android Studio or `sdkmanager` |
+| Git | any | |
+| Android Studio | optional | open the project folder; it syncs Gradle by itself |
+
+No other installs: Gradle comes with the wrapper (`gradlew`), all libraries are pinned in
+`gradle/libs.versions.toml` and downloaded on the first build.
+
+### 2. Get the code
 
 ```bash
-./gradlew assembleDebug          # debug APK  → app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest      # unit tests (114)
-./gradlew lintDebug              # lint — NewApi above API 23 is an error
-./gradlew assembleRelease        # signed release APK (needs keystore.properties)
+git clone https://github.com/Salman0x01/PakMap.git
+cd PakMap
 ```
 
-Release signing: create a keystore **outside the repository** and a git-ignored
-`keystore.properties` in the project root:
+Create `local.properties` if Android Studio didn't (path to your SDK):
 
 ```properties
-storeFile=C:/path/outside/repo/pakmap-release.jks
+sdk.dir=C:/Users/you/AppData/Local/Android/Sdk
+```
+
+### 3. Build, test, check
+
+```bash
+./gradlew assembleDebug          # debug APK   → app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest      # 114 unit tests
+./gradlew lintDebug              # lint (any API above Android 6 without a check fails)
+```
+
+On Windows use `gradlew.bat`. The debug app installs next to the release app
+(package `pk.pakmap.debug`), handy for testing.
+
+### 4. Release APK (for the car)
+
+The release build is minified (R8) and must be **signed**. Create a key once, **outside** the
+project folder, and keep a backup — every later update must be signed with the same key or
+Android refuses to install it over the old one:
+
+```bash
+keytool -genkeypair -v -keystore C:/keys/pakmap-release.jks -storetype PKCS12 \
+        -alias pakmap -keyalg RSA -keysize 3072 -validity 36500 -dname "CN=PakMap"
+```
+
+Then add a `keystore.properties` in the project root (git-ignored, never commit it):
+
+```properties
+storeFile=C:/keys/pakmap-release.jks
 storePassword=...
 keyAlias=pakmap
 keyPassword=...
 ```
 
-Keep the keystore backed up: every future update must be signed with the same key.
+```bash
+./gradlew assembleRelease        # → app/build/outputs/apk/release/app-release.apk (~1.9 MB)
+```
+
+### 5. Install
+
+- **Head unit:** copy the APK to the USB stick and install it from the file manager
+  ([Installing in the car](#installing-in-the-car)).
+- **Phone / emulator over USB:** `adb install -r app/build/outputs/apk/release/app-release.apk`.
+
+### 6. Emulator that behaves like the head unit (optional)
+
+Create an AVD with Android 6.0 (API 23), 1024 × 600, 160 dpi, push the data with
+`adb push <PakMap folder> /sdcard/PakMap`, then drive a real route:
+
+```powershell
+tools/emulator/drive-route.ps1 -From 71.5209,34.0479 -To 71.4785,34.1005 -SpeedKmh 40
+```
 
 ---
 
-## Map data
+## Building the maps
 
-PakMap needs four kinds of offline data. Full step-by-step instructions, including tool
-commands and sizes, are in **[docs/MAPS.md](docs/MAPS.md)**. In short:
+PakMap needs four data files, all built or downloaded on a PC. The full guide with every
+option is in **[docs/MAPS.md](docs/MAPS.md)**; this is the whole process in short.
 
-| File | Source | How |
-|---|---|---|
-| `maps/<country>.map` | Mapsforge prebuilt map (OpenStreetMap) | download from `download.mapsforge.org/maps/v5/…` |
-| `maps/<country>-buildings.map` | Overture Maps buildings | `tools/buildings/fetch_overture.py` + `:tools:buildings:run` |
-| `search/<country>-search.db` | built from the `.map` | `:tools:search-index:run` |
-| `routing/segments4/*.rd5` | BRouter routing tiles (OSM, weekly) | download from `brouter.de/brouter/segments4/` |
+| File | What it gives | Size (Pakistan) | Time |
+|---|---|---|---|
+| `maps/pakistan.map` | roads, areas, places, labels (required) | ~190 MB | download |
+| `maps/pakistan-buildings.map` | 3D buildings for the whole country | ~1.3 GB | ~90 min |
+| `search/pakistan-search.db` | offline search (149,000 places) | ~26 MB | minutes |
+| `routing/segments4/*.rd5` | offline routing (13 tiles) | ~165 MB | download |
+
+### Step 1 — Base map
+
+Download the prebuilt Mapsforge map (OpenStreetMap data, refreshed regularly):
+
+```
+https://download.mapsforge.org/maps/v5/asia/pakistan.map
+```
+
+Or build the freshest version yourself from Geofabrik's daily extract with Osmosis and the
+mapsforge map-writer plugin:
+
+```
+osmosis --read-pbf pakistan-latest.osm.pbf --mapfile-writer file=pakistan.map type=hd
+```
+
+### Step 2 — 3D buildings map
+
+OpenStreetMap has very few buildings in Pakistan (355 vs ~43,000 actually around Warsak Road),
+so PakMap builds an **overlay map of buildings** from **Overture Maps** (Google Open Buildings
++ Microsoft ML + Esri + OSM, merged by Overture; ODbL).
+
+**a) Download the footprints** (Python + DuckDB; reads Overture's public cloud bucket, no account):
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install duckdb                      # .venv/bin/pip on Linux/macOS
+.venv/Scripts/python -I tools/buildings/fetch_overture.py \
+    --release 2026-11-18.0 \
+    --bbox 60.8,23.6,77.9,37.1 \
+    --out data/raw/overture-pk/pakistan.csv.gz \
+    --tiles-from data/raw/msbuildings                 # optional: keep only Pakistan's tiles
+```
+
+Pakistan: 61 million buildings, ~16 minutes. Use the newest `--release` from
+https://docs.overturemaps.org/release-notes/.
+
+**b) Build the overlay map** (needs ~16 GB RAM):
+
+```bash
+./gradlew :tools:buildings:run --args="--base data/out/pakistan.map \
+    --footprints data/raw/overture-pk --out data/out/pakistan-buildings.map \
+    --work data/work/buildings --threads 12"
+```
+
+It keeps 52.8 million buildings (1.3 GB, ~70 min): duplicates of OSM buildings, footprints on
+the carriageway, inside fuel stations / car parks, or smaller than 15 m² are removed, so
+roadside shops stay right at the road edge. **Try a small area first** — e.g.
+`--bbox 71.40,33.98,71.60,34.16` (Warsak Road, ~1 min) — and check it in the app.
+
+### Step 3 — Search index
+
+```bash
+./gradlew :tools:search-index:run --args="data/out/pakistan.map data/out/search/pakistan-search.db"
+```
+
+### Step 4 — Routing tiles
+
+Download BRouter's weekly-updated tiles (5° × 5°, named by the south-west corner) from
+`https://brouter.de/brouter/segments4/`. Pakistan needs:
+`E60_N25 E60_N30 E60_N35 E65_N20 E65_N25 E65_N30 E65_N35 E70_N20 E70_N25 E70_N30 E70_N35 E75_N30 E75_N35`.
+
+### Step 5 — Put it together
+
+```
+PakMap/maps/pakistan.map
+PakMap/maps/pakistan-buildings.map
+PakMap/search/pakistan-search.db
+PakMap/routing/segments4/*.rd5
+```
+
+Copy that `PakMap` folder to the USB stick (FAT32/MBR) or the unit's internal storage.
+
+### Map colours (themes)
+
+The day and night themes are generated from one template so they stay consistent:
+
+```powershell
+tools/theme/build-themes.ps1                 # → feature/map/src/main/assets/themes/
+./gradlew :tools:theme-check:test            # parses them with the map engine's real parser
+```
+
+### The car images
+
+The car and the cockpit are rendered from the 3D model with Blender (free):
+
+```bash
+blender -b --factory-startup -P tools/car/render_car_sprites.py -- --model scene.gltf --out art/car/render
+blender -b --factory-startup -P tools/car/render_cockpit.py    -- --model scene.gltf --out art/car/render
+powershell tools/car/pack-car-sprites.ps1
+```
+
+(The model source isn't in the repository — download "2019 Honda Civic Type R (FK8)" from
+Sketchfab, CC-BY-4.0.)
+
+---
 
 ## Other countries
 
@@ -358,6 +544,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Feature plan: [PLAN.md](PL
 
 ## Credits & licences
 
+- **PakMap** — created by **Salman Khan** ([LinkedIn](https://www.linkedin.com/in/salman0x01/)).
 - Map data © **OpenStreetMap** contributors (ODbL) · map files by **mapsforge.org**.
 - 3D buildings: **Overture Maps Foundation** (ODbL), including Google Open Buildings,
   Microsoft Global ML Building Footprints and Esri Community Maps.
@@ -366,5 +553,22 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Feature plan: [PLAN.md](PL
 - Car model: "2019 Honda Civic Type R (FK8)" by DisneyCars (sketchfab.com/supercarmodels),
   **CC-BY-4.0**, rendered to sprites and a cockpit image.
 
-Details in [docs/CREDITS.md](docs/CREDITS.md). PakMap's own licence will be chosen before the
-public release.
+Details in [docs/CREDITS.md](docs/CREDITS.md).
+
+## Licence
+
+PakMap is free software: you can redistribute it and/or modify it under the terms of the
+**GNU General Public License v3.0** as published by the Free Software Foundation — see
+[LICENSE](LICENSE). In short: you may use, study, share and change it; if you distribute a
+modified version, you must publish its source under the same licence. Map data and the car
+model keep their own licences (ODbL, CC-BY-4.0) listed above.
+
+## Contact
+
+**Salman Khan** — creator of PakMap
+
+- LinkedIn: [linkedin.com/in/salman0x01](https://www.linkedin.com/in/salman0x01/)
+- Issues and ideas: open an issue in this repository.
+
+Questions, head-unit reports from other cars, or data sets for other countries are welcome.
+
