@@ -1,0 +1,42 @@
+# Single source of truth for every dependency version.
+# Rule: every library added here must support minSdk 23 (Android 6) and must not
+# depend on Google Play Services / Firebase.
+
+[versions]
+agp = "9.5.3"
+desugar = "2.1.5"
+vtm = "0.25.0"          # Mapsforge VTM — OpenGL ES 2.0 offline vector maps
+junit = "4.13.2"
+brouter = "1.7.9"       # BRouter offline routing engine (pure Java, via JitPack)
+orgjson = "20240303"    # org.json for JVM unit tests (Android has it built in)
+sqliteJdbc = "3.54.1.0" # PC tools only
+
+[libraries]
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
+vtm-core = { module = "org.mapsforge:vtm", version.ref = "vtm" }
+vtm-android = { module = "org.mapsforge:vtm-android", version.ref = "vtm" }
+vtm-themes = { module = "org.mapsforge:vtm-themes", version.ref = "vtm" }
+junit = { module = "junit:junit", version.ref = "junit" }
+brouter-core = { module = "com.github.abrensch.brouter:brouter-core", version.ref = "brouter" }
+brouter-mapaccess = { module = "com.github.abrensch.brouter:brouter-mapaccess", version.ref = "brouter" }
+brouter-expressions = { module = "com.github.abrensch.brouter:brouter-expressions", version.ref = "brouter" }
+brouter-codec = { module = "com.github.abrensch.brouter:brouter-codec", version.ref = "brouter" }
+brouter-util = { module = "com.github.abrensch.brouter:brouter-util", version.ref = "brouter" }
+orgjson = { module = "org.json:json", version.ref = "orgjson" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
+kxml2 = { module = "net.sf.kxml:kxml2", version = "2.3.0" } # XML parser for JVM theme tests
+vtm-desktop = { module = "org.mapsforge:vtm-desktop", version.ref = "vtm" } # PC-only: AWT graphics for theme tests
+osmosis-core = { module = "org.openstreetmap.osmosis:osmosis-core", version = "0.49.2" }  # PC-only map building
+osmosis-pbf = { module = "org.openstreetmap.osmosis:osmosis-pbf", version = "0.49.2" }
+osmpbf = { module = "org.openstreetmap.pbf:osmpbf", version = "1.5.0" }
+mapsforge-map-writer = { module = "org.mapsforge:mapsforge-map-writer", version.ref = "vtm" }
+
+# Build-logic only
+android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+pakmap-android-application = { id = "pakmap.android.application" }
+pakmap-android-library = { id = "pakmap.android.library" }
+pakmap-vtm-natives = { id = "pakmap.vtm.natives" }

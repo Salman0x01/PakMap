@@ -1,0 +1,32 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+captures/
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+
+# Secrets — never commit
+keystore.properties
+*.jks
+*.keystore
+
+# 3D car model source (CC-BY, download from Sketchfab to re-render; renders are in art/car/render)
+art/car/source/
+
+# All map data, downloads, work files and test kits (gigabytes; rebuilt by tools/, see docs/MAPS.md)
+data/
+*.map
+*.rd5
+*.osm.pbf
+
+# Built apps
+*.apk
+*.aab
+
+# Python environments used by tools
+.venv/
+__pycache__/

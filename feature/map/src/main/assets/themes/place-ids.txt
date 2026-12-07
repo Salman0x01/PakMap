@@ -1,0 +1,1 @@
+fuel,food,hotel,hospital,pharmacy,atm,police,mosque,parking,car,market

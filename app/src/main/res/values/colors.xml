@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hud_bg">#D90B1020</color>
+    <color name="hud_text">#FFFFFF</color>
+    <color name="hud_text_dim">#B0BEC5</color>
+    <color name="speed_ok">#00E676</color>
+    <color name="speed_over">#FF1744</color>
+    <color name="limit_ring">#E53935</color>
+    <color name="rec">#FF5252</color>
+    <color name="route">#9B6BE0</color>
+    <color name="settings_bg">#FF141A24</color>
+    <color name="button_bg">#E60B1020</color>
+    <color name="button_stroke">#5500E676</color>
+</resources>

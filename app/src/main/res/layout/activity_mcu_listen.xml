@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Listen to MCU: start/stop, live byte counts, and MARK buttons to tap while doing each action. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/settings_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/mcu_close"
+            style="@style/CardButton"
+            android:text="@string/cam_back" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-condensed"
+            android:text="@string/set_mcu_listen"
+            android:textColor="@color/hud_text"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/mcu_start"
+            style="@style/CardButton.Primary"
+            android:text="@string/mcu_start" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/mcu_help"
+        android:textColor="@color/hud_text_dim"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/mcu_status"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:fontFamily="monospace"
+        android:textColor="@color/hud_text"
+        android:textSize="15sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center">
+
+        <TextView android:id="@+id/mcu_mark_p" style="@style/CardButton" android:layout_marginEnd="8dp" android:text="@string/mcu_mark_p" />
+        <TextView android:id="@+id/mcu_mark_r" style="@style/CardButton" android:layout_marginEnd="8dp" android:text="@string/mcu_mark_r" />
+        <TextView android:id="@+id/mcu_mark_n" style="@style/CardButton" android:layout_marginEnd="8dp" android:text="@string/mcu_mark_n" />
+        <TextView android:id="@+id/mcu_mark_d" style="@style/CardButton" android:layout_marginEnd="16dp" android:text="@string/mcu_mark_d" />
+        <TextView android:id="@+id/mcu_mark_lights" style="@style/CardButton" android:layout_marginEnd="8dp" android:text="@string/mcu_mark_lights" />
+        <TextView android:id="@+id/mcu_mark_button" style="@style/CardButton" android:text="@string/mcu_mark_button" />
+    </LinearLayout>
+</LinearLayout>

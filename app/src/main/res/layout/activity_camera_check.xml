@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Camera check: full-screen live preview with a camera picker on the left (like the head unit's
+  own Camera app), tools below it, a status line and an optional report to photograph.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <SurfaceView
+        android:id="@+id/camera_preview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="150dp"
+        android:layout_height="match_parent"
+        android:background="#990B1020"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/camera_close"
+            style="@style/CardButton"
+            android:layout_width="match_parent"
+            android:text="@string/cam_back" />
+
+        <!-- Head units may expose many camera ids (8 on the CA9001): the list scrolls. -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/camera_buttons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <TextView
+            android:id="@+id/camera_rotate"
+            style="@style/CardButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="6dp"
+            android:text="@string/cam_rotate" />
+
+        <TextView
+            android:id="@+id/camera_mirror"
+            style="@style/CardButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="6dp"
+            android:text="@string/cam_mirror" />
+
+        <TextView
+            android:id="@+id/camera_scan"
+            style="@style/CardButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="6dp"
+            android:text="@string/cam_scan" />
+
+        <TextView
+            android:id="@+id/camera_info"
+            style="@style/CardButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="6dp"
+            android:text="@string/cam_info" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/camera_status"
+        style="@style/HudChip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="10dp"
+        android:maxWidth="560dp"
+        android:padding="8dp"
+        android:textColor="@color/hud_text"
+        android:textSize="15sp" />
+
+    <ScrollView
+        android:layout_width="460dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="10dp">
+
+        <TextView
+            android:id="@+id/camera_report"
+            style="@style/HudPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="@color/hud_text"
+            android:textIsSelectable="true"
+            android:textSize="13sp" />
+    </ScrollView>
+</FrameLayout>

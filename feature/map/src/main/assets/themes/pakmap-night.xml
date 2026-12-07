@@ -1,0 +1,487 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  GENERATED from tools/theme/pakmap-theme.template.xml (pakmap-night). Do not edit by hand in feature/map/src/main/assets/themes;
+  edit this template / the palettes and place table in build-themes.ps1 and run that script.
+
+  Design goals: calm, eye-soothing colours for long drives; "everything visible" like a full
+  city map (wide roads with both carriageways, 3D buildings, shop/bank/restaurant names);
+  large labels for a 1024x600 car screen.
+
+  Categories (switched on/off by the app at load time):
+    buildings-3d     3D building blocks
+    poi-<id>         normal icons for a place type
+    hl-<id>          highlighted icons for a place type (Places filter)
+-->
+<rendertheme xmlns="http://opensciencemap.org/rendertheme" version="1"
+    map-background="#1E2633" base-text-scale="1.15">
+
+    <stylemenu id="pakmap" defaultvalue="all" defaultlang="en">
+        <layer id="all" enabled="true">
+            <cat id="buildings-3d" />
+            <cat id="poi-fuel" />
+            <cat id="hl-fuel" />
+            <cat id="poi-food" />
+            <cat id="hl-food" />
+            <cat id="poi-hotel" />
+            <cat id="hl-hotel" />
+            <cat id="poi-hospital" />
+            <cat id="hl-hospital" />
+            <cat id="poi-pharmacy" />
+            <cat id="hl-pharmacy" />
+            <cat id="poi-atm" />
+            <cat id="hl-atm" />
+            <cat id="poi-police" />
+            <cat id="hl-police" />
+            <cat id="poi-mosque" />
+            <cat id="hl-mosque" />
+            <cat id="poi-parking" />
+            <cat id="hl-parking" />
+            <cat id="poi-car" />
+            <cat id="hl-car" />
+            <cat id="poi-market" />
+            <cat id="hl-market" />
+        </layer>
+    </stylemenu>
+
+    <!-- ===== Text styles ===== -->
+    <style-text id="city" caption="true" k="name" priority="1" size="18" style="bold" fill="#C9D2DD" stroke="#161D28" stroke-width="2.6" />
+    <style-text id="town" caption="true" k="name" priority="3" size="15" style="bold" fill="#C9D2DD" stroke="#161D28" stroke-width="2.4" />
+    <style-text id="village" caption="true" k="name" priority="5" size="13" fill="#AEB8C5" stroke="#161D28" stroke-width="2.2" />
+    <style-text id="suburb" caption="true" k="name" priority="4" size="14" fill="#8D97A4" stroke="#161D28" stroke-width="2.2" />
+
+    <style-text id="road-major" k="name" priority="4" size="13" style="bold" fill="#AEB8C5" stroke="#161D28" stroke-width="2.4" />
+    <style-text id="road-minor" k="name" priority="7" size="12" fill="#8D97A4" stroke="#161D28" stroke-width="2.2" />
+    <style-text id="ref-motorway" caption="true" k="ref" priority="2" size="12" style="bold" fill="#FFFFFF" bg-fill="#4A6680" />
+    <style-text id="ref-highway" caption="true" k="ref" priority="3" size="12" style="bold" fill="#FFFFFF" bg-fill="#5F6B47" />
+
+    <style-text id="poi" caption="true" k="name" priority="8" size="11" fill="#A99B88" stroke="#161D28" stroke-width="2.0" />
+    <style-text id="poi-icon" caption="true" k="name" dy="-16" priority="6" size="11" fill="#A99B88" stroke="#161D28" stroke-width="2.0" />
+    <style-text id="poi-highlight" caption="true" k="name" dy="-22" priority="2" size="13" style="bold" fill="#D2B8FF" stroke="#161D28" stroke-width="2.4" />
+    <style-text id="building-name" caption="true" k="name" priority="7" size="12" style="bold" fill="#A9A5C4" stroke="#161D28" stroke-width="2.0" />
+    <style-text id="area-name" caption="true" k="name" priority="6" size="12" fill="#8D97A4" stroke="#161D28" stroke-width="2.0" />
+    <style-text id="water-name" caption="true" k="name" size="13" style="italic" fill="#7FA6C4" stroke="#161D28" stroke-width="1.8" />
+    <style-text id="river-name" k="name" size="12" style="italic" fill="#7FA6C4" stroke="#161D28" stroke-width="1.8" />
+
+    <!-- ===== Road styles (core lines; casings via outline layers). Wide, so divided roads
+         show both carriageways separately at street zoom. ===== -->
+    <style-line id="motorway" stroke="#B98E4F" width="3.4" cap="round" />
+    <style-line id="trunk" stroke="#9C8A63" width="3.2" cap="round" />
+    <style-line id="primary" stroke="#77839A" width="3.0" cap="round" />
+    <style-line id="secondary" stroke="#66718A" width="2.6" cap="round" />
+    <style-line id="tertiary" stroke="#535E73" width="2.2" cap="round" />
+    <style-line id="minor" stroke="#535E73" width="1.7" cap="round" />
+    <style-line id="service" stroke="#414B5C" width="1.1" cap="round" />
+    <style-line id="link" stroke="#9C8A63" width="1.9" cap="round" />
+    <style-line id="track" stroke="#4A4A45" width="0.8" cap="butt" stipple="6" stipple-stroke="#1E2633" stipple-width="0.6" />
+    <style-line id="footway" stroke="#3C4554" width="0.5" cap="butt" />
+
+    <!-- Thin fixed-width roads for overview zooms (pixels, so they stay crisp) -->
+    <style-line id="motorway-thin" stroke="#B98E4F" width="2.8" fix="true" cap="round" />
+    <style-line id="trunk-thin" stroke="#9C8A63" width="2.4" fix="true" cap="round" />
+    <style-line id="primary-thin" stroke="#7C7461" width="1.7" fix="true" cap="round" />
+    <style-line id="secondary-thin" stroke="#4C5666" width="1.2" fix="true" cap="round" />
+
+    <!-- ===== Land & sea ===== -->
+    <m e="way" k="natural" v="issea|sea">
+        <area fill="#1A3A52" />
+    </m>
+    <m e="way" k="natural" v="nosea">
+        <area fill="#1E2633" />
+    </m>
+
+    <!-- ===== Land use ===== -->
+    <m e="way" closed="yes" k="highway|building" v="~">
+        <m k="landuse">
+            <m v="residential|garages">
+                <area fill="#222B39" fade="10" />
+            </m>
+            <m v="commercial|retail">
+                <area fill="#29293A" fade="11" />
+            </m>
+            <m v="industrial|railway|construction|brownfield">
+                <area fill="#232838" fade="11" />
+            </m>
+            <m v="farmland|farmyard|orchard|meadow|vineyard|plant_nursery|allotments">
+                <area fill="#1F2A2E" fade="9" />
+            </m>
+            <m v="forest">
+                <area fill="#1D3029" fade="8" />
+            </m>
+            <m v="grass|recreation_ground|village_green|greenfield">
+                <area fill="#1F3A2F" fade="11" />
+            </m>
+            <m v="cemetery">
+                <area fill="#212F2C" fade="12" />
+            </m>
+            <m v="military">
+                <area fill="#232838" fade="11" />
+            </m>
+            <m v="reservoir|basin">
+                <area fill="#1A3A52" />
+            </m>
+        </m>
+        <m k="leisure">
+            <m v="park|garden|golf_course|playground|pitch|stadium|sports_centre|nature_reserve">
+                <area fill="#1F3A2F" fade="11" />
+                <m zoom-min="15">
+                    <text use="area-name" />
+                </m>
+            </m>
+        </m>
+        <m k="natural">
+            <m v="wood|scrub|heath">
+                <area fill="#1D3029" fade="8" />
+            </m>
+            <m v="grassland">
+                <area fill="#1F3A2F" fade="9" />
+            </m>
+            <m v="sand|beach|desert">
+                <area fill="#2A2C2E" fade="8" />
+            </m>
+            <m v="bare_rock|scree|glacier">
+                <area fill="#262A31" fade="8" />
+            </m>
+            <m v="water|wetland">
+                <area fill="#1A3A52" />
+            </m>
+        </m>
+        <m k="amenity">
+            <m v="hospital|clinic">
+                <area fill="#33283A" fade="13" />
+                <m zoom-min="15">
+                    <text use="area-name" />
+                </m>
+            </m>
+            <m v="school|university|college">
+                <area fill="#2A2C33" fade="13" />
+                <m zoom-min="15">
+                    <text use="area-name" />
+                </m>
+            </m>
+            <m v="parking">
+                <area fill="#242B37" fade="15" />
+            </m>
+        </m>
+        <m k="aeroway" v="aerodrome">
+            <area fill="#232838" fade="10" />
+        </m>
+        <m k="waterway" v="riverbank|dock">
+            <area fill="#1A3A52" />
+        </m>
+    </m>
+
+    <!-- ===== Water lines (rivers & Punjab/KP canals) ===== -->
+    <m e="way" k="waterway">
+        <m v="river">
+            <m zoom-max="11">
+                <line stroke="#285575" width="1.6" fix="true" cap="round" />
+            </m>
+            <m zoom-min="12">
+                <line stroke="#285575" width="1.4" cap="round" />
+            </m>
+            <m zoom-min="13">
+                <text use="river-name" />
+            </m>
+        </m>
+        <m v="canal">
+            <m zoom-min="10" zoom-max="12">
+                <line stroke="#285575" width="1.2" fix="true" cap="round" />
+            </m>
+            <m zoom-min="13">
+                <line stroke="#285575" width="0.9" cap="round" />
+                <text use="river-name" />
+            </m>
+        </m>
+        <m v="stream|drain|ditch" zoom-min="14">
+            <line stroke="#285575" width="0.35" cap="round" />
+        </m>
+    </m>
+    <m e="way" closed="yes" k="natural" v="water" zoom-min="12">
+        <text use="water-name" />
+    </m>
+
+    <!-- ===== Buildings: flat footprints from z14, 3D blocks from z15 ===== -->
+    <m e="way" k="building|building:part" zoom-min="14">
+        <m closed="yes">
+            <area fill="#2B3445" stroke="#3A4558" stroke-width="0.4" fade="14" />
+        </m>
+        <m cat="buildings-3d" zoom-min="15">
+            <!-- ~2-3 storeys when the map has no height: typical homes and shops -->
+            <extrusion default-height="8" line-color="#3A4558" side-color="#2A3343" top-color="#36415A" />
+        </m>
+        <m k="name" zoom-min="17">
+            <text use="building-name" />
+        </m>
+    </m>
+
+    <!-- ===== Railways ===== -->
+    <m e="way" k="railway" v="rail|light_rail|subway|narrow_gauge|tram" zoom-min="10">
+        <m k="tunnel" v="~|no|false">
+            <line stroke="#566070" width="1.6" fix="true" cap="butt" stipple="10" stipple-stroke="#1E2633" stipple-width="0.6" />
+        </m>
+    </m>
+
+    <!-- ===== Roads (drawn smallest first, so bigger roads sit on top) ===== -->
+    <m e="way" k="highway">
+        <!-- Road casings (VTM requires outline layers inside a rule) -->
+        <outline-layer id="casing-major" stroke="#141A23" width="0.3" />
+        <outline-layer id="casing" stroke="#18202B" width="0.25" />
+
+        <m k="area" v="~|no|false">
+            <m v="footway|path|pedestrian|steps|cycleway" zoom-min="16">
+                <line use="footway" />
+            </m>
+            <m v="track" zoom-min="14">
+                <line use="track" />
+            </m>
+            <m v="service" zoom-min="15">
+                <line outline="casing" use="service" />
+            </m>
+            <m v="residential|unclassified|living_street|road" zoom-min="13">
+                <line outline="casing" use="minor" />
+            </m>
+            <m v="tertiary|tertiary_link">
+                <m zoom-min="12">
+                    <line outline="casing" use="tertiary" />
+                </m>
+            </m>
+            <m v="secondary|secondary_link">
+                <m zoom-min="9" zoom-max="11">
+                    <line use="secondary-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="secondary" />
+                </m>
+            </m>
+            <m v="primary|primary_link">
+                <m zoom-min="8" zoom-max="11">
+                    <line use="primary-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="primary" />
+                </m>
+            </m>
+            <m v="trunk_link|motorway_link" zoom-min="12">
+                <line outline="casing-major" use="link" />
+            </m>
+            <m v="trunk">
+                <m zoom-max="11">
+                    <line use="trunk-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="trunk" />
+                </m>
+            </m>
+            <m v="motorway">
+                <m zoom-max="11">
+                    <line use="motorway-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="motorway" />
+                </m>
+            </m>
+
+            <!-- one-way arrows -->
+            <m k="oneway" v="yes|true|1" zoom-min="16">
+                <symbol repeat="true" repeat-gap="140" src="assets:symbols/oneway.svg" />
+            </m>
+
+            <!-- Road names and shields. Codes only at overview zooms: they repeat on every
+                 piece of road, so at street level they would clutter the map. -->
+            <m v="motorway">
+                <m zoom-min="8" zoom-max="13">
+                    <text use="ref-motorway" />
+                </m>
+                <m zoom-min="14">
+                    <text use="road-major" />
+                </m>
+            </m>
+            <m v="trunk">
+                <m zoom-min="9" zoom-max="11">
+                    <text use="ref-highway" />
+                </m>
+                <m zoom-min="14">
+                    <text use="road-major" />
+                </m>
+            </m>
+            <m v="primary|secondary" zoom-min="14">
+                <text use="road-major" />
+            </m>
+            <m v="tertiary|residential|unclassified|living_street|road" zoom-min="15">
+                <text use="road-minor" />
+            </m>
+        </m>
+    </m>
+
+    <!-- ===== Traffic signals ===== -->
+    <m e="node" k="highway" v="traffic_signals" zoom-min="16">
+        <symbol src="assets:symbols/transport/traffic_lights.svg" />
+    </m>
+
+    <!-- ===== Place types (normal + highlighted), generated from the place table ===== -->
+    <m e="any" cat="poi-fuel" k="amenity" v="fuel" zoom-min="14">
+        <symbol src="assets:symbols/transport/fuel.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-fuel" k="amenity" v="fuel" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/transport/fuel.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-food" k="amenity" v="restaurant|fast_food|cafe|food_court" zoom-min="17">
+        <symbol src="assets:symbols/food/restaurant.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-food" k="amenity" v="restaurant|fast_food|cafe|food_court" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/food/restaurant.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-hotel" k="tourism" v="hotel|motel|guest_house|hostel" zoom-min="16">
+        <symbol src="assets:symbols/accommodation/hotel2.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-hotel" k="tourism" v="hotel|motel|guest_house|hostel" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/accommodation/hotel2.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-hospital" k="amenity" v="hospital|clinic|doctors" zoom-min="14">
+        <symbol src="assets:symbols/health/hospital.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-hospital" k="amenity" v="hospital|clinic|doctors" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/health/hospital.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-pharmacy" k="amenity" v="pharmacy" zoom-min="17">
+        <symbol src="assets:symbols/health/pharmacy.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-pharmacy" k="amenity" v="pharmacy" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/health/pharmacy.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-atm" k="amenity" v="atm|bank" zoom-min="17">
+        <symbol src="assets:symbols/money/atm2.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-atm" k="amenity" v="atm|bank" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/money/atm2.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-police" k="amenity" v="police" zoom-min="14">
+        <symbol src="assets:symbols/amenity/police2.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-police" k="amenity" v="police" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/amenity/police2.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-mosque" k="amenity|building" v="place_of_worship|mosque" zoom-min="16">
+        <symbol src="assets:symbols/place_of_worship/islamic.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-mosque" k="amenity|building" v="place_of_worship|mosque" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/place_of_worship/islamic.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-parking" k="amenity" v="parking" zoom-min="16">
+        <symbol src="assets:symbols/transport/parking.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-parking" k="amenity" v="parking" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/transport/parking.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-car" k="shop" v="car_repair|tyres|car|car_parts" zoom-min="17">
+        <symbol src="assets:symbols/shopping/car_repair.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-car" k="shop" v="car_repair|tyres|car|car_parts" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/shopping/car_repair.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+    <m e="any" cat="poi-market" k="shop" v="supermarket|convenience|mall|department_store" zoom-min="17">
+        <symbol src="assets:symbols/shopping/supermarket.svg" />
+        <m zoom-min="17">
+            <text use="poi-icon" />
+        </m>
+    </m>
+    <m e="any" cat="hl-market" k="shop" v="supermarket|convenience|mall|department_store" zoom-min="11">
+        <circle radius="13" fill="#559B6BE0" stroke="#B28CF0" stroke-width="2" />
+        <symbol src="assets:symbols/shopping/supermarket.svg" />
+        <m zoom-min="15">
+            <text use="poi-highlight" />
+        </m>
+    </m>
+
+    <!-- ===== Every other named place: shops, banks, offices, plazas... ===== -->
+    <m e="node" k="amenity|shop|tourism|office|leisure|healthcare|craft|historic" zoom-min="17">
+        <circle radius="2.2" fill="#8A7D6C" stroke="#161D28" stroke-width="1" />
+        <text use="poi" />
+    </m>
+
+    <!-- ===== Places ===== -->
+    <m e="node" k="place">
+        <m v="city" zoom-min="5" zoom-max="15">
+            <text use="city" />
+        </m>
+        <m v="town" zoom-min="9" zoom-max="16">
+            <text use="town" />
+        </m>
+        <m v="village" zoom-min="12">
+            <text use="village" />
+        </m>
+        <m v="suburb|neighbourhood|quarter" zoom-min="13" zoom-max="17">
+            <text use="suburb" />
+        </m>
+    </m>
+</rendertheme>

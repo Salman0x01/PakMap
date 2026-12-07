@@ -1,0 +1,7 @@
+* text=auto
+# Unix shell script: must keep LF on every OS
+gradlew text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
+*.brf text

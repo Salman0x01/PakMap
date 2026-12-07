@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only buildings go into the overlay map; they appear from zoom 15 (street level). -->
+<tag-mapping xmlns="http://mapsforge.org/tag-mapping" default-zoom-appear="15" profile-name="pakmap-buildings">
+    <pois>
+    </pois>
+    <ways>
+        <osm-tag key="building" value="yes" zoom-appear="15" />
+        <!-- Known heights (m) let the app extrude real multi-storey buildings. -->
+        <osm-tag key="height" value="%f" zoom-appear="15" renderable="false" />
+    </ways>
+</tag-mapping>

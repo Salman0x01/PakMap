@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PakMap</string>
+
+    <!-- Status -->
+    <string name="gps_searching">● GPS searching</string>
+    <string name="gps_off">● GPS off</string>
+    <string name="gps_lost">● GPS lost</string>
+    <string name="gps_ok">● GPS ±%1$d m</string>
+    <string name="rec_distance">REC %1$.1f km</string>
+    <string name="permission_needed">Allow location access</string>
+
+    <!-- Map buttons -->
+    <string name="btn_recenter">◎</string>
+    <string name="btn_zoom_in">+</string>
+    <string name="btn_zoom_out">−</string>
+    <string name="btn_2d">2D</string>
+    <string name="btn_3d">3D</string>
+    <string name="btn_cockpit">FPP</string>
+    <string name="btn_day">☀</string>
+    <string name="btn_night">☾</string>
+    <string name="btn_search">🔍</string>
+    <string name="btn_close">✕</string>
+    <string name="btn_sound_on">🔊</string>
+    <string name="btn_sound_off">🔇</string>
+    <string name="end_navigation">End navigation</string>
+
+    <!-- Search -->
+    <string name="search_hint">Search places, roads, cities</string>
+    <string name="btn_home">🏠  Home</string>
+    <string name="btn_work">💼  Work</string>
+    <string name="search_no_results">No places found</string>
+    <string name="search_unavailable">Search data not installed.\nCopy pakistan-search.db into PakMap/search on the USB stick or SD card.</string>
+    <string name="saved_not_set">Long-press a place on the map to set %1$s</string>
+    <string name="home">Home</string>
+    <string name="work">Work</string>
+
+    <!-- Route -->
+    <string name="calculating">Calculating route…</string>
+    <string name="route_to">To %1$s</string>
+    <string name="route_stats">%1$s  ·  %2$s  ·  ETA %3$s</string>
+    <string name="route_via">%1$s · via %2$d stop(s)</string>
+    <string name="avoid_tolls">Avoid toll roads</string>
+    <string name="btn_start">▶  Start</string>
+    <string name="btn_add_stop">+ Stop</string>
+    <string name="btn_navigate">▶  Go</string>
+    <string name="btn_set_home">🏠</string>
+    <string name="btn_set_work">💼</string>
+    <string name="trip_chip">ETA %1$s  ·  %2$s  ·  %3$s</string>
+    <string name="selected_place">Selected place</string>
+    <string name="saved_as">Saved as %1$s</string>
+    <string name="add_stop_hint">Search for a stop, or long-press the map</string>
+    <string name="no_gps_for_route">Waiting for GPS position to plan the route…</string>
+    <string name="routing_unavailable">Routing data not installed.\nCopy the routing folder into PakMap/routing/segments4 on the USB stick or SD card.</string>
+    <string name="arrived">You have arrived</string>
+    <string name="trip_title">Trip</string>
+    <string name="btn_trip">☰</string>
+    <string name="btn_reroute">↻ Re-route</string>
+    <string name="btn_overview">Overview</string>
+    <string name="trip_summary">%1$s  ·  %2$s  ·  ETA %3$s</string>
+
+    <!-- Places -->
+    <string name="places_title">Places</string>
+    <string name="places_hint">Tap types to highlight them on the map. Nearest are listed below — tap one to drive there.</string>
+    <string name="places_none">None found nearby</string>
+    <string name="btn_places">⛽</string>
+    <string name="btn_settings">⚙</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="set_on">ON</string>
+    <string name="set_off">OFF</string>
+    <string name="set_reset">Reset</string>
+    <string name="set_reset_title">Reset all settings?</string>
+    <string name="set_reset_body">All settings go back to their defaults. Saved places and trips are kept.</string>
+    <string name="set_section_alerts">Speed alerts</string>
+    <string name="set_overspeed">Warn when over the speed limit</string>
+    <string name="set_tolerance">Warn only above limit by</string>
+    <string name="set_beep_slow">Beep every (up to 10 km/h over)</string>
+    <string name="set_beep_mid">Beep every (10–20 km/h over)</string>
+    <string name="set_beep_fast">Beep every (more than 20 km/h over)</string>
+    <string name="set_voice_repeat">Say \"Slow down\" every</string>
+    <string name="set_overspeed_beep">Warning beep</string>
+    <string name="set_overspeed_voice">Spoken warning</string>
+    <string name="set_prefer_map_limits">Use signed limits from the map when known</string>
+    <string name="set_section_limits">Default speed limits by road</string>
+    <string name="set_limit_motorway">Motorway (M-1, M-2…)</string>
+    <string name="set_limit_highway">National highway (N-5…)</string>
+    <string name="set_limit_ramp">Motorway / highway ramps</string>
+    <string name="set_limit_primary">Main city roads</string>
+    <string name="set_limit_secondary">Secondary roads</string>
+    <string name="set_limit_local">Local roads</string>
+    <string name="set_limit_residential">Residential streets</string>
+    <string name="set_limit_service">Service roads</string>
+    <string name="set_limit_living">Living streets</string>
+    <string name="set_section_navigation">Navigation</string>
+    <string name="set_voice_guidance">Voice guidance</string>
+    <string name="set_auto_reroute">Re-route automatically</string>
+    <string name="set_avoid_tolls">Avoid toll roads</string>
+    <string name="set_avoid_motorways">Avoid motorways</string>
+    <string name="set_section_map">Map</string>
+    <string name="set_view">Default view</string>
+    <string name="set_view_3d">3D</string>
+    <string name="set_view_2d">2D</string>
+    <string name="set_view_cockpit">Driver seat</string>
+    <string name="set_night">Night colours</string>
+    <string name="set_night_auto">Auto</string>
+    <string name="set_night_day">Day</string>
+    <string name="set_night_night">Night</string>
+    <string name="set_buildings">3D buildings</string>
+    <string name="set_minimap">Radar mini-map (GTA style)</string>
+    <string name="set_snap_to_road">Keep the car on the road (corrects GPS drift)</string>
+    <string name="set_text_size">Map text size</string>
+    <string name="set_text_normal">Normal</string>
+    <string name="set_text_large">Large</string>
+    <string name="set_text_xl">X-Large</string>
+    <string name="set_section_trips">Trips</string>
+    <string name="set_record_trips">Record trips automatically</string>
+    <string name="slow_down">Speed limit %1$d. Slow down!</string>
+    <string name="set_auto_recenter">Return to car view after (0 = off)</string>
+    <string name="set_section_phone">Phone</string>
+    <string name="set_phone_app">CarPlay / phone app</string>
+    <string name="set_phone_none">None</string>
+    <string name="btn_phone">📱</string>
+    <string name="set_section_cameras">Cameras</string>
+    <string name="set_camera_check">Camera check (rear, front, cabin)</string>
+    <string name="set_camera_check_go">Open</string>
+    <string name="cam_back">✕  Back</string>
+    <string name="cam_rotate">↻  Rotate</string>
+    <string name="cam_mirror">⇋  Mirror</string>
+    <string name="cam_info">ⓘ  Report</string>
+    <string name="cam_button">Camera %1$d (%2$s)</string>
+    <string name="cam_permission">Allow camera access to test the cameras</string>
+    <string name="cam_permission_denied">Camera access was denied. Allow it in Android Settings → Apps → PakMap.</string>
+    <string name="cam_none">Android reports no cameras to apps. The cameras are probably only available in the head unit\'s own Camera app.</string>
+    <string name="trip_this_drive">THIS DRIVE</string>
+    <string name="trip_a">TRIP A</string>
+    <string name="trip_reset">Reset</string>
+    <string name="trip_values">%1$.1f km  ·  avg %2$d km/h  ·  max %3$d  ·  %4$s</string>
+    <string name="trip_since">since %1$s</string>
+    <string name="set_section_head_unit">Head unit</string>
+    <string name="set_mcu_listen">Listen to MCU (car signals test)</string>
+    <string name="mcu_start">▶  Start</string>
+    <string name="mcu_stop">■  Stop</string>
+    <string name="mcu_help">Parked, foot on the brake, engine on. Tap Start, then during the 60 seconds shift slowly P → R → N → D → N → R → P, waiting a few seconds in each, and tap the matching gear button each time. Then switch the lights and press a steering button, tapping LIGHTS / BUTTON. Only reads the ports; the car\'s own reverse camera or buttons may not react while it listens.</string>
+    <string name="mcu_ready">Ready. Ports: %1$s. Records %2$d seconds.</string>
+    <string name="mcu_no_ports">No serial port can be read by apps on this unit.</string>
+    <string name="mcu_recording">Recording… %1$d s left</string>
+    <string name="mcu_saved">Saved: %1$s</string>
+    <string name="mcu_writing">Writing live to %1$s</string>
+    <string name="mcu_mark_p">P</string>
+    <string name="mcu_mark_r">R</string>
+    <string name="mcu_mark_n">N</string>
+    <string name="mcu_mark_d">D</string>
+    <string name="mcu_mark_lights">LIGHTS</string>
+    <string name="mcu_mark_button">BUTTON</string>
+    <string name="set_device_report">Head unit report (full system info)</string>
+    <string name="report_save">Save to USB</string>
+    <string name="report_collecting">Collecting information…</string>
+    <string name="report_saved">Saved: %1$s</string>
+    <string name="report_save_failed">Could not save: %1$s</string>
+    <string name="cam_scan">▶  Scan all</string>
+    <string name="cam_scan_done">Scan finished. Results saved to %1$s</string>
+    <string name="cam_scan_failed">Scan could not save its results: %1$s</string>
+    <string name="cam_opening">Opening camera %1$d (%2$s)…</string>
+    <string name="cam_no_frames">Camera %1$d opened but sends no picture. It may be in use by the head unit\'s Camera app, or only that app can show it.</string>
+    <string name="cam_error">Camera %1$d stopped with error %2$d</string>
+    <string name="cam_open_ok">Camera %1$d (%2$s) is working</string>
+    <string name="cam_open_failed">Camera %1$d could not be opened: %2$s. Close the head unit\'s Camera app and try again.</string>
+    <string name="cam_preview_failed">Camera %1$d opened but shows no picture: %2$s</string>
+    <string name="phone_app_missing">The phone app is no longer installed. Choose it again in Settings.</string>
+
+    <!-- About / errors -->
+    <string name="about_title">About PakMap</string>
+    <string name="about_body">Map data © OpenStreetMap contributors (ODbL). Map files: mapsforge.org.
+
+3D buildings: Overture Maps Foundation (ODbL), including Google Open Buildings, Microsoft Global ML Building Footprints and Esri Community Maps.\n\nRouting: BRouter (MIT) with OpenStreetMap data.\n\nCar model based on \"2019 Honda Civic Type R (FK8)\" by DisneyCars (sketchfab.com/supercarmodels), licensed under CC-BY-4.0. Rendered to 2D sprites.\n\nMap engine: Mapsforge VTM (LGPL-3.0).</string>
+    <string name="map_missing_title">Offline map not found</string>
+    <string name="map_missing_body">Copy pakistan.map into a folder named PakMap/maps on a USB stick, SD card or internal storage, then reopen PakMap.</string>
+    <string name="map_open_failed">The map file could not be opened. It may be damaged — copy it again.</string>
+</resources>

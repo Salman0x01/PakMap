@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PakMap map theme TEMPLATE. Do not edit the generated files in feature/map/src/main/assets/themes;
+  edit this template / the palettes and place table in build-themes.ps1 and run that script.
+
+  Design goals: calm, eye-soothing colours for long drives; "everything visible" like a full
+  city map (wide roads with both carriageways, 3D buildings, shop/bank/restaurant names);
+  large labels for a 1024x600 car screen.
+
+  Categories (switched on/off by the app at load time):
+    buildings-3d     3D building blocks
+    poi-<id>         normal icons for a place type
+    hl-<id>          highlighted icons for a place type (Places filter)
+-->
+<rendertheme xmlns="http://opensciencemap.org/rendertheme" version="1"
+    map-background="{{land}}" base-text-scale="1.15">
+
+    <stylemenu id="pakmap" defaultvalue="all" defaultlang="en">
+        <layer id="all" enabled="true">
+{{style_menu_cats}}
+        </layer>
+    </stylemenu>
+
+    <!-- ===== Text styles ===== -->
+    <style-text id="city" caption="true" k="name" priority="1" size="18" style="bold" fill="{{label_strong}}" stroke="{{halo}}" stroke-width="2.6" />
+    <style-text id="town" caption="true" k="name" priority="3" size="15" style="bold" fill="{{label_strong}}" stroke="{{halo}}" stroke-width="2.4" />
+    <style-text id="village" caption="true" k="name" priority="5" size="13" fill="{{label}}" stroke="{{halo}}" stroke-width="2.2" />
+    <style-text id="suburb" caption="true" k="name" priority="4" size="14" fill="{{label_soft}}" stroke="{{halo}}" stroke-width="2.2" />
+
+    <style-text id="road-major" k="name" priority="4" size="13" style="bold" fill="{{label}}" stroke="{{halo}}" stroke-width="2.4" />
+    <style-text id="road-minor" k="name" priority="7" size="12" fill="{{label_soft}}" stroke="{{halo}}" stroke-width="2.2" />
+    <style-text id="ref-motorway" caption="true" k="ref" priority="2" size="12" style="bold" fill="#FFFFFF" bg-fill="{{shield_motorway}}" />
+    <style-text id="ref-highway" caption="true" k="ref" priority="3" size="12" style="bold" fill="#FFFFFF" bg-fill="{{shield_highway}}" />
+
+    <style-text id="poi" caption="true" k="name" priority="8" size="11" fill="{{label_poi}}" stroke="{{halo}}" stroke-width="2.0" />
+    <style-text id="poi-icon" caption="true" k="name" dy="-16" priority="6" size="11" fill="{{label_poi}}" stroke="{{halo}}" stroke-width="2.0" />
+    <style-text id="poi-highlight" caption="true" k="name" dy="-22" priority="2" size="13" style="bold" fill="{{label_highlight}}" stroke="{{halo}}" stroke-width="2.4" />
+    <style-text id="building-name" caption="true" k="name" priority="7" size="12" style="bold" fill="{{label_building}}" stroke="{{halo}}" stroke-width="2.0" />
+    <style-text id="area-name" caption="true" k="name" priority="6" size="12" fill="{{label_soft}}" stroke="{{halo}}" stroke-width="2.0" />
+    <style-text id="water-name" caption="true" k="name" size="13" style="italic" fill="{{label_water}}" stroke="{{halo}}" stroke-width="1.8" />
+    <style-text id="river-name" k="name" size="12" style="italic" fill="{{label_water}}" stroke="{{halo}}" stroke-width="1.8" />
+
+    <!-- ===== Road styles (core lines; casings via outline layers). Wide, so divided roads
+         show both carriageways separately at street zoom. ===== -->
+    <style-line id="motorway" stroke="{{motorway}}" width="3.4" cap="round" />
+    <style-line id="trunk" stroke="{{trunk}}" width="3.2" cap="round" />
+    <style-line id="primary" stroke="{{primary}}" width="3.0" cap="round" />
+    <style-line id="secondary" stroke="{{secondary}}" width="2.6" cap="round" />
+    <style-line id="tertiary" stroke="{{road}}" width="2.2" cap="round" />
+    <style-line id="minor" stroke="{{road}}" width="1.7" cap="round" />
+    <style-line id="service" stroke="{{road_service}}" width="1.1" cap="round" />
+    <style-line id="link" stroke="{{trunk}}" width="1.9" cap="round" />
+    <style-line id="track" stroke="{{track}}" width="0.8" cap="butt" stipple="6" stipple-stroke="{{land}}" stipple-width="0.6" />
+    <style-line id="footway" stroke="{{footway}}" width="0.5" cap="butt" />
+
+    <!-- Thin fixed-width roads for overview zooms (pixels, so they stay crisp) -->
+    <style-line id="motorway-thin" stroke="{{motorway}}" width="2.8" fix="true" cap="round" />
+    <style-line id="trunk-thin" stroke="{{trunk}}" width="2.4" fix="true" cap="round" />
+    <style-line id="primary-thin" stroke="{{primary_thin}}" width="1.7" fix="true" cap="round" />
+    <style-line id="secondary-thin" stroke="{{secondary_thin}}" width="1.2" fix="true" cap="round" />
+
+    <!-- ===== Land & sea ===== -->
+    <m e="way" k="natural" v="issea|sea">
+        <area fill="{{water}}" />
+    </m>
+    <m e="way" k="natural" v="nosea">
+        <area fill="{{land}}" />
+    </m>
+
+    <!-- ===== Land use ===== -->
+    <m e="way" closed="yes" k="highway|building" v="~">
+        <m k="landuse">
+            <m v="residential|garages">
+                <area fill="{{residential}}" fade="10" />
+            </m>
+            <m v="commercial|retail">
+                <area fill="{{commercial}}" fade="11" />
+            </m>
+            <m v="industrial|railway|construction|brownfield">
+                <area fill="{{industrial}}" fade="11" />
+            </m>
+            <m v="farmland|farmyard|orchard|meadow|vineyard|plant_nursery|allotments">
+                <area fill="{{farmland}}" fade="9" />
+            </m>
+            <m v="forest">
+                <area fill="{{forest}}" fade="8" />
+            </m>
+            <m v="grass|recreation_ground|village_green|greenfield">
+                <area fill="{{park}}" fade="11" />
+            </m>
+            <m v="cemetery">
+                <area fill="{{cemetery}}" fade="12" />
+            </m>
+            <m v="military">
+                <area fill="{{industrial}}" fade="11" />
+            </m>
+            <m v="reservoir|basin">
+                <area fill="{{water}}" />
+            </m>
+        </m>
+        <m k="leisure">
+            <m v="park|garden|golf_course|playground|pitch|stadium|sports_centre|nature_reserve">
+                <area fill="{{park}}" fade="11" />
+                <m zoom-min="15">
+                    <text use="area-name" />
+                </m>
+            </m>
+        </m>
+        <m k="natural">
+            <m v="wood|scrub|heath">
+                <area fill="{{forest}}" fade="8" />
+            </m>
+            <m v="grassland">
+                <area fill="{{park}}" fade="9" />
+            </m>
+            <m v="sand|beach|desert">
+                <area fill="{{sand}}" fade="8" />
+            </m>
+            <m v="bare_rock|scree|glacier">
+                <area fill="{{rock}}" fade="8" />
+            </m>
+            <m v="water|wetland">
+                <area fill="{{water}}" />
+            </m>
+        </m>
+        <m k="amenity">
+            <m v="hospital|clinic">
+                <area fill="{{hospital_area}}" fade="13" />
+                <m zoom-min="15">
+                    <text use="area-name" />
+                </m>
+            </m>
+            <m v="school|university|college">
+                <area fill="{{school_area}}" fade="13" />
+                <m zoom-min="15">
+                    <text use="area-name" />
+                </m>
+            </m>
+            <m v="parking">
+                <area fill="{{parking_area}}" fade="15" />
+            </m>
+        </m>
+        <m k="aeroway" v="aerodrome">
+            <area fill="{{industrial}}" fade="10" />
+        </m>
+        <m k="waterway" v="riverbank|dock">
+            <area fill="{{water}}" />
+        </m>
+    </m>
+
+    <!-- ===== Water lines (rivers & Punjab/KP canals) ===== -->
+    <m e="way" k="waterway">
+        <m v="river">
+            <m zoom-max="11">
+                <line stroke="{{water_line}}" width="1.6" fix="true" cap="round" />
+            </m>
+            <m zoom-min="12">
+                <line stroke="{{water_line}}" width="1.4" cap="round" />
+            </m>
+            <m zoom-min="13">
+                <text use="river-name" />
+            </m>
+        </m>
+        <m v="canal">
+            <m zoom-min="10" zoom-max="12">
+                <line stroke="{{water_line}}" width="1.2" fix="true" cap="round" />
+            </m>
+            <m zoom-min="13">
+                <line stroke="{{water_line}}" width="0.9" cap="round" />
+                <text use="river-name" />
+            </m>
+        </m>
+        <m v="stream|drain|ditch" zoom-min="14">
+            <line stroke="{{water_line}}" width="0.35" cap="round" />
+        </m>
+    </m>
+    <m e="way" closed="yes" k="natural" v="water" zoom-min="12">
+        <text use="water-name" />
+    </m>
+
+    <!-- ===== Buildings: flat footprints from z14, 3D blocks from z15 ===== -->
+    <m e="way" k="building|building:part" zoom-min="14">
+        <m closed="yes">
+            <area fill="{{building}}" stroke="{{building_edge}}" stroke-width="0.4" fade="14" />
+        </m>
+        <m cat="buildings-3d" zoom-min="15">
+            <!-- ~2-3 storeys when the map has no height: typical homes and shops -->
+            <extrusion default-height="8" line-color="{{building_edge}}" side-color="{{building_side}}" top-color="{{building_top}}" />
+        </m>
+        <m k="name" zoom-min="17">
+            <text use="building-name" />
+        </m>
+    </m>
+
+    <!-- ===== Railways ===== -->
+    <m e="way" k="railway" v="rail|light_rail|subway|narrow_gauge|tram" zoom-min="10">
+        <m k="tunnel" v="~|no|false">
+            <line stroke="{{rail}}" width="1.6" fix="true" cap="butt" stipple="10" stipple-stroke="{{rail_stipple}}" stipple-width="0.6" />
+        </m>
+    </m>
+
+    <!-- ===== Roads (drawn smallest first, so bigger roads sit on top) ===== -->
+    <m e="way" k="highway">
+        <!-- Road casings (VTM requires outline layers inside a rule) -->
+        <outline-layer id="casing-major" stroke="{{casing_major}}" width="0.3" />
+        <outline-layer id="casing" stroke="{{casing}}" width="0.25" />
+
+        <m k="area" v="~|no|false">
+            <m v="footway|path|pedestrian|steps|cycleway" zoom-min="16">
+                <line use="footway" />
+            </m>
+            <m v="track" zoom-min="14">
+                <line use="track" />
+            </m>
+            <m v="service" zoom-min="15">
+                <line outline="casing" use="service" />
+            </m>
+            <m v="residential|unclassified|living_street|road" zoom-min="13">
+                <line outline="casing" use="minor" />
+            </m>
+            <m v="tertiary|tertiary_link">
+                <m zoom-min="12">
+                    <line outline="casing" use="tertiary" />
+                </m>
+            </m>
+            <m v="secondary|secondary_link">
+                <m zoom-min="9" zoom-max="11">
+                    <line use="secondary-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="secondary" />
+                </m>
+            </m>
+            <m v="primary|primary_link">
+                <m zoom-min="8" zoom-max="11">
+                    <line use="primary-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="primary" />
+                </m>
+            </m>
+            <m v="trunk_link|motorway_link" zoom-min="12">
+                <line outline="casing-major" use="link" />
+            </m>
+            <m v="trunk">
+                <m zoom-max="11">
+                    <line use="trunk-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="trunk" />
+                </m>
+            </m>
+            <m v="motorway">
+                <m zoom-max="11">
+                    <line use="motorway-thin" />
+                </m>
+                <m zoom-min="12">
+                    <line outline="casing-major" use="motorway" />
+                </m>
+            </m>
+
+            <!-- one-way arrows -->
+            <m k="oneway" v="yes|true|1" zoom-min="16">
+                <symbol repeat="true" repeat-gap="140" src="assets:symbols/oneway.svg" />
+            </m>
+
+            <!-- Road names and shields. Codes only at overview zooms: they repeat on every
+                 piece of road, so at street level they would clutter the map. -->
+            <m v="motorway">
+                <m zoom-min="8" zoom-max="13">
+                    <text use="ref-motorway" />
+                </m>
+                <m zoom-min="14">
+                    <text use="road-major" />
+                </m>
+            </m>
+            <m v="trunk">
+                <m zoom-min="9" zoom-max="11">
+                    <text use="ref-highway" />
+                </m>
+                <m zoom-min="14">
+                    <text use="road-major" />
+                </m>
+            </m>
+            <m v="primary|secondary" zoom-min="14">
+                <text use="road-major" />
+            </m>
+            <m v="tertiary|residential|unclassified|living_street|road" zoom-min="15">
+                <text use="road-minor" />
+            </m>
+        </m>
+    </m>
+
+    <!-- ===== Traffic signals ===== -->
+    <m e="node" k="highway" v="traffic_signals" zoom-min="16">
+        <symbol src="assets:symbols/transport/traffic_lights.svg" />
+    </m>
+
+    <!-- ===== Place types (normal + highlighted), generated from the place table ===== -->
+{{poi_rules}}
+
+    <!-- ===== Every other named place: shops, banks, offices, plazas... ===== -->
+    <m e="node" k="amenity|shop|tourism|office|leisure|healthcare|craft|historic" zoom-min="17">
+        <circle radius="2.2" fill="{{poi_dot}}" stroke="{{halo}}" stroke-width="1" />
+        <text use="poi" />
+    </m>
+
+    <!-- ===== Places ===== -->
+    <m e="node" k="place">
+        <m v="city" zoom-min="5" zoom-max="15">
+            <text use="city" />
+        </m>
+        <m v="town" zoom-min="9" zoom-max="16">
+            <text use="town" />
+        </m>
+        <m v="village" zoom-min="12">
+            <text use="village" />
+        </m>
+        <m v="suburb|neighbourhood|quarter" zoom-min="13" zoom-max="17">
+            <text use="suburb" />
+        </m>
+    </m>
+</rendertheme>

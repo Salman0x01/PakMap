@@ -1,0 +1,75 @@
+package pk.pakmap.core.settings
+
+/**
+ * Everything the driver can tune. Immutable; changes go through [SettingsStore].
+ * Defaults are what a new install gets; ranges are enforced by [SettingsStore] on load.
+ */
+data class DriveSettings(
+    // --- Speed alerts ---
+    val overspeedAlert: Boolean = true,
+    /** Warn only when this many km/h over the limit. */
+    val overspeedToleranceKmh: Int = 5,
+    /** Beep interval (s) while up to 10 km/h over the limit … */
+    val beepSlowSec: Int = 10,
+    /** … while 10–20 km/h over … */
+    val beepMidSec: Int = 5,
+    /** … and more than 20 km/h over. */
+    val beepFastSec: Int = 2,
+    /** Say "Speed limit X. Slow down!" every N seconds while too fast. */
+    val voiceRepeatSec: Int = 5,
+    val overspeedBeep: Boolean = true,
+    val overspeedVoice: Boolean = true,
+    /** Use limits signed in the map (OSM maxspeed) when available, else the defaults below. */
+    val preferMapSpeedLimits: Boolean = true,
+    val limits: SpeedLimitSettings = SpeedLimitSettings(),
+
+    // --- Navigation ---
+    val voiceGuidance: Boolean = true,
+    val avoidTolls: Boolean = false,
+    val avoidMotorways: Boolean = false,
+    val autoReroute: Boolean = true,
+
+    // --- Map ---
+    val mapView: MapViewMode = MapViewMode.CHASE_3D,
+    val nightMode: NightMode = NightMode.AUTO,
+    val buildings3d: Boolean = true,
+    val textSize: TextSize = TextSize.NORMAL,
+    /** After panning the map, return to the car view after this many seconds of no touch (0 = off). */
+    val autoRecenterSec: Int = 8,
+    /** Draw the car on the nearest matching road instead of the raw (often offset) GPS point. */
+    val snapToRoad: Boolean = true,
+    /** GTA-style radar map in the corner. */
+    val showMiniMap: Boolean = true,
+    /** Package of the phone-projection app (CarPlay / Android Auto adapter app) for the 📱 button. */
+    val phoneAppPackage: String? = null,
+    /** Place types highlighted on the map (ids of PoiFilter). */
+    val highlightedPlaces: Set<String> = emptySet(),
+
+    // --- Trips ---
+    val recordTrips: Boolean = true,
+)
+
+/** Default speed limits per road type (km/h), used when the map has no signed limit. */
+data class SpeedLimitSettings(
+    val motorway: Int = 120,
+    val highway: Int = 80,
+    val ramp: Int = 60,
+    val primary: Int = 70,
+    val secondary: Int = 60,
+    val local: Int = 50,
+    val residential: Int = 40,
+    val service: Int = 30,
+    val livingStreet: Int = 20,
+)
+
+/** Default camera: 3D behind the car, from the driver's seat, or flat 2D. */
+enum class MapViewMode { CHASE_3D, COCKPIT, FLAT_2D }
+
+enum class NightMode { AUTO, DAY, NIGHT }
+
+/** Map label size; applied to the map renderer (takes effect on next app start). */
+enum class TextSize(val scale: Float) {
+    NORMAL(1.1f),
+    LARGE(1.3f),
+    EXTRA_LARGE(1.5f),
+}
