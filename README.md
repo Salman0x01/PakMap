@@ -27,11 +27,20 @@ Everything runs on the head unit itself. No account, no Google services, no trac
 - [Head-unit tools](#head-unit-tools)
 - [Building the app](#building-the-app)
 - [Building the maps](#building-the-maps) (base map, 3D buildings, search, routing) · [Other countries](#other-countries)
+- [Let an AI agent do it](#let-an-ai-agent-do-it) — copy-paste prompts for Claude Code and similar agents
 - [Project structure](#project-structure)
 - [Testing](#testing)
 - [Privacy & security](#privacy--security)
 - [Known limitations](#known-limitations)
 - [Credits & licences](#credits--licences) · [Licence](#licence) · [Contact](#contact)
+
+> **Don't want to do the technical steps yourself?** Every build, data and setup job in this
+> README has a ready-to-paste prompt for an AI coding agent (Claude Code or similar) in
+> **[docs/AI_PROMPTS.md](docs/AI_PROMPTS.md)** — paste it, fill in your country, and the agent
+> does the job and checks the result. See [Let an AI agent do it](#let-an-ai-agent-do-it).
+
+> 📦 **Want the ready-made Pakistan data set** (map, 3D buildings, search, routing — ~1.7 GB)?
+> Email **[salman@xhack.io](mailto:salman@xhack.io)** and I will send it to you.
 
 ---
 
@@ -208,6 +217,9 @@ Tested target: **Faurecia-Coagent CA9001-WL** (Allwinner T3, Android 6.0.1) in a
 
 ## Installing in the car
 
+> 🤖 AI agent: [prompt 5 — Prepare a USB stick](docs/AI_PROMPTS.md#5-prepare-a-usb-stick-for-the-head-unit)
+> (it confirms the right disk with you before formatting).
+
 1. Format a USB stick as **FAT32 with an MBR partition table** (one partition). Old head units
    can't read GPT, exFAT or "bootable" sticks made with Rufus.
    On Windows (as administrator, check the disk number first!):
@@ -299,6 +311,8 @@ link (owned by Coagent's service, so only fragments can be sniffed); no CAN-bus 
 
 ## Building the app
 
+> 🤖 AI agent: [prompt 4 — Build and sign the app](docs/AI_PROMPTS.md#4-build-and-sign-the-app).
+
 ### 1. Prerequisites
 
 | Tool | Version | Notes |
@@ -377,6 +391,14 @@ tools/emulator/drive-route.ps1 -From 71.5209,34.0479 -To 71.4785,34.1005 -SpeedK
 ---
 
 ## Building the maps
+
+> 🤖 AI agent: [prompt 1 — complete data set for a country](docs/AI_PROMPTS.md#1-build-a-complete-offline-data-set-for-a-country),
+> [prompt 2 — only 3D buildings](docs/AI_PROMPTS.md#2-build-only-the-3d-buildings-map-test-area-first),
+> [prompt 3 — base map, search, routing](docs/AI_PROMPTS.md#3-build-only-the-base-map-search-and-routing),
+> [prompt 7 — update to the latest maps](docs/AI_PROMPTS.md#7-update-the-data-to-the-latest-maps).
+
+> 📦 **Pakistan:** you don't have to build anything — email
+> [salman@xhack.io](mailto:salman@xhack.io) for the ready-made data set.
 
 PakMap needs four data files, all built or downloaded on a PC. The full guide with every
 option is in **[docs/MAPS.md](docs/MAPS.md)**; this is the whole process in short.
@@ -486,12 +508,41 @@ Sketchfab, CC-BY-4.0.)
 
 ## Other countries
 
+> 🤖 AI agent: [prompt 1 — data set for your country](docs/AI_PROMPTS.md#1-build-a-complete-offline-data-set-for-a-country)
+> and [prompt 6 — adapt PakMap to your country](docs/AI_PROMPTS.md#6-adapt-pakmap-to-my-country).
+
 PakMap is not tied to Pakistan: any country (or several) works by swapping the data files.
 **[docs/MAPS.md → Other countries](docs/MAPS.md#other-countries-do-it-yourself)** walks through
 building a full data set for your own country and the few app defaults (speed limits, start
 position) worth adjusting.
 
 ---
+
+## Let an AI agent do it
+
+PakMap's data pipeline has several tools and many options. If you use an AI coding agent that
+can run commands on your computer (for example **Claude Code**), you don't have to learn them:
+open the agent in the cloned PakMap folder and paste one of the prompts from
+**[docs/AI_PROMPTS.md](docs/AI_PROMPTS.md)**. Each prompt tells the agent which docs to read,
+the exact steps, how to verify the result, and the safety rules (never commit map data, never
+format a disk without your confirmation, test a small area before a whole country).
+
+| I want to… | Prompt |
+|---|---|
+| build all offline data for my country (map, 3D buildings, search, routing) | [1](docs/AI_PROMPTS.md#1-build-a-complete-offline-data-set-for-a-country) |
+| build only the 3D buildings map | [2](docs/AI_PROMPTS.md#2-build-only-the-3d-buildings-map-test-area-first) |
+| build only map, search and routing | [3](docs/AI_PROMPTS.md#3-build-only-the-base-map-search-and-routing) |
+| build and sign the APK | [4](docs/AI_PROMPTS.md#4-build-and-sign-the-app) |
+| prepare a USB stick for the car | [5](docs/AI_PROMPTS.md#5-prepare-a-usb-stick-for-the-head-unit) |
+| adapt speed limits, start position, driving side to my country | [6](docs/AI_PROMPTS.md#6-adapt-pakmap-to-my-country) |
+| update my data to the newest maps | [7](docs/AI_PROMPTS.md#7-update-the-data-to-the-latest-maps) |
+| understand and fix a problem on my head unit | [8](docs/AI_PROMPTS.md#8-diagnose-a-problem-on-my-head-unit) |
+
+Example (prompt 1, filled in for Bangladesh): copy the prompt, replace `[COUNTRY]` with
+`Bangladesh` and `[CONTINENT]` with `asia`, paste it into the agent. It checks your machine,
+downloads the map and routing tiles, builds the search index, test-builds 3D buildings for a
+small area around Dhaka, then builds the whole country and tells you which folder to copy to
+the USB stick.
 
 ## Project structure
 
@@ -568,6 +619,7 @@ model keep their own licences (ODbL, CC-BY-4.0) listed above.
 **Salman Khan** — creator of PakMap
 
 - LinkedIn: [linkedin.com/in/salman0x01](https://www.linkedin.com/in/salman0x01/)
+- Email: [salman@xhack.io](mailto:salman@xhack.io) — **email me for the Pakistan map data set** and I will send it.
 - Issues and ideas: open an issue in this repository.
 
 Questions, head-unit reports from other cars, or data sets for other countries are welcome.

@@ -1,5 +1,15 @@
 # Map data guide
 
+> 🤖 **Using an AI coding agent (Claude Code or similar)?** Paste a prompt from
+> [AI_PROMPTS.md](AI_PROMPTS.md) instead of following this guide by hand: it reads this guide
+> and does the steps for you — [whole country](AI_PROMPTS.md#1-build-a-complete-offline-data-set-for-a-country),
+> [only 3D buildings](AI_PROMPTS.md#2-build-only-the-3d-buildings-map-test-area-first),
+> [map + search + routing](AI_PROMPTS.md#3-build-only-the-base-map-search-and-routing),
+> [update to the latest data](AI_PROMPTS.md#7-update-the-data-to-the-latest-maps).
+
+> 📦 **Pakistan data set ready-made:** email [salman@xhack.io](mailto:salman@xhack.io) and it
+> will be sent to you — no building needed.
+
 PakMap reads four kinds of offline data from a folder named **`PakMap`** on internal storage,
 an SD card or a USB stick (names are matched ignoring upper/lower case):
 
@@ -39,6 +49,8 @@ osmosis --read-pbf pakistan-latest.osm.pbf --mapfile-writer file=pakistan.map ty
 `type=hd` keeps the work on disk (needed for big countries). The default tag mapping is fine.
 
 ## 2. 3D buildings (`<country>-buildings.map`)
+
+> 🤖 AI agent: [prompt 2](AI_PROMPTS.md#2-build-only-the-3d-buildings-map-test-area-first).
 
 OpenStreetMap has few buildings in Pakistan (355 vs 42,906 around Warsak Road), so PakMap adds
 **Overture Maps** buildings (Google Open Buildings + Microsoft ML + Esri + OSM, merged and
@@ -114,7 +126,13 @@ the storage if something is missing.
 
 ## Other countries (do it yourself)
 
-PakMap is open source and works for any country. To make your own data set:
+PakMap is open source and works for any country.
+
+> 🤖 **Fastest way:** paste [prompt 1](AI_PROMPTS.md#1-build-a-complete-offline-data-set-for-a-country)
+> (all data for your country) and then [prompt 6](AI_PROMPTS.md#6-adapt-pakmap-to-my-country)
+> (speed limits, start position, driving side) into your AI coding agent.
+
+To make your own data set by hand:
 
 1. **Base map**: download `<country>.map` from `download.mapsforge.org/maps/v5/<continent>/`
    (or build it from Geofabrik, step 1).
