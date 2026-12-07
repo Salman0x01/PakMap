@@ -211,6 +211,11 @@ unit (1024 × 600, 160 dpi, Android 6), driving simulated routes on real roads i
   P / R / N / D / LIGHTS / BUTTON marks, written live to USB, to decode car signals.
 - **Phone app button** — one tap opens your CarPlay / phone-projection app.
 
+### Starts with the car
+- **Opens by itself** when the head unit boots or wakes from standby as the ignition comes on
+  (most head units sleep rather than reboot), after a short adjustable delay so the unit's
+  Bluetooth app doesn't cover it. No need to press the navigation button; it still works too.
+
 ### Built for old hardware
 - Android 6 (API 23) minimum, lint-enforced; 32-bit ARM; GL ES 2.0.
 - ~40 MB RAM in use, ~2 % CPU while driving (emulator measurement).
@@ -265,6 +270,8 @@ Tested target: **Faurecia-Coagent CA9001-WL** (Allwinner T3, Android 6.0.1) in a
 4. Open the stick in the file manager, tap the APK, **Install**. Start PakMap and allow
    **Location** and **Storage**.
 5. First GPS fix needs open sky and can take 1–5 minutes (`GPS searching` → `GPS ±N m`).
+6. From now on PakMap **opens by itself when the car starts** (Settings → Head unit to change
+   or turn off). Open it once after installing — Android doesn't auto-start apps never opened.
 
 Updating: install a newer APK over the old one (same signing key) — settings, Trip A and saved
 places are kept.
@@ -309,7 +316,7 @@ Details (how loading, caching and fallback work, privacy): [docs/CONFIGURATION.m
 | 🔍 | top right | Search places; Home / Work |
 | ⛽ | top right | Places panel (types to highlight, nearest list) |
 | ⚙ | top right | Settings |
-| ◎ | right column | Back to the car (dimmed when already following); back to automatic zoom unless turned off in Settings |
+| ◎ | right column | Back to the car (dimmed when already following); back to automatic zoom unless turned off in Settings. Shows the zoom (e.g. **2×**) while it isn't the automatic one |
 | + / − | right column | Zoom (while following, sets the follow zoom); shows **2× · zoom 19.0** while zooming |
 | 3D / FPP / 2D | right column | Cycle camera views |
 | ☀ / ☾ | right column | Day / night colours |
@@ -336,7 +343,7 @@ build options for everything: **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)**
 | Navigation | voice guidance · re-route automatically · avoid tolls · avoid motorways |
 | Map | map source (Auto / Offline / Online) · online map storage (MB) · default view (3D / Driver seat / 2D) · night colours (Auto / Day / Night) · auto-return to car after N s · ◎ returns to automatic zoom · 3D buildings · keep the car on the road · radar mini-map · map text size |
 | Trips | record trips automatically |
-| Head unit | head-unit report · listen to MCU · camera check |
+| Head unit | open automatically when the car starts · also on wake from standby · wait before opening · head-unit report · listen to MCU · camera check |
 | Phone | CarPlay / phone app for the 📱 button |
 
 **Reset** restores defaults (saved places and trips are kept).
@@ -557,14 +564,16 @@ on a PC with [Piper](https://github.com/OHF-Voice/piper1-gpl) and a public-domai
 
 ```bash
 py -3.12 -m venv data/work/venv-piper                      # Piper needs Python 3.12 (no build for 3.15 yet)
-data/work/venv-piper/Scripts/pip install piper-tts soundfile numpy
+data/work/venv-piper/Scripts/pip install piper-tts soundfile numpy scipy
 # voice: en_US-ljspeech-high.onnx + .onnx.json from huggingface.co/rhasspy/piper-voices
 data/work/venv-piper/Scripts/python -I tools/voice/make_voice_clips.py \
     --voice data/work/piper-voices/en_US-ljspeech-high.onnx --out app/src/main/assets/voice
 ```
 
-For another language or voice, change the phrases in `make_voice_clips.py` and regenerate; a
-unit test checks that every speed limit the settings allow has a clip.
+Clips are 16 kHz mono PCM WAV (~2.9 MB in all), played through one shared alert track with no
+decoder — old head-unit audio stacks stutter when each warning opens its own player. For
+another language or voice, change the phrases in `make_voice_clips.py` and regenerate; unit
+tests check that every speed limit the settings allow has a clip in the right format.
 
 ### The car images
 

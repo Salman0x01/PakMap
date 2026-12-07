@@ -2,13 +2,15 @@
 text-to-speech engine (many Android 6 head units ship without one, so only beeps were heard).
 
 Voice: Piper TTS (GPL-3.0, github.com/OHF-voice/piper1-gpl) with the "en_US-ljspeech-high"
-voice (rhasspy/piper-voices, MIT), trained on the public-domain LJ Speech recordings. Output: OGG Vorbis (Android 6 plays it natively), mono.
+voice (rhasspy/piper-voices, MIT), trained on the public-domain LJ Speech recordings. Output: plain 16-bit PCM WAV, mono, 16 kHz — the app plays it on one
+shared audio track with no decoder (old head-unit audio stacks stutter when a media decoder
+and a new audio track are started for every warning).
 
-Usage (Python 3.12 venv with: pip install piper-tts soundfile numpy):
+Usage (Python 3.12 venv with: pip install piper-tts soundfile numpy scipy):
   python -I tools/voice/make_voice_clips.py --voice data/work/piper-voices/en_US-ljspeech-high.onnx \
          --out app/src/main/assets/voice
 
-Clips: speed_limit_<N>.ogg = "Speed limit N. Slow down!" for every limit the settings allow
+Clips: speed_limit_<N>.wav = "Speed limit N. Slow down!" for every limit the settings allow
 (10-160 km/h in steps of 5). The app picks the clip by name (see BuiltInVoice.kt).
 """
 import argparse
@@ -20,9 +22,10 @@ LIMIT_MIN, LIMIT_MAX, LIMIT_STEP = 10, 160, 5
 PAD_SECONDS = 0.08
 # Spoken a little slower than the voice's default: easier to understand over road noise.
 LENGTH_SCALE = 1.08
-# Peak level after normalising. Vorbis encoding overshoots by up to ~30 %, so 0.7 keeps the
-# decoded clip below full scale (no distortion) while staying loud.
-PEAK = 0.7
+# Peak level after normalising: loud and clear, with headroom so it never distorts.
+PEAK = 0.9
+# Sample rate the app's alert track uses (AlertAudio.SAMPLE_RATE): plenty for speech.
+SAMPLE_RATE = 16_000
 
 ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
         "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
@@ -56,8 +59,11 @@ def main() -> int:
     p.add_argument("--out", required=True, help="output folder, e.g. app/src/main/assets/voice")
     a = p.parse_args()
 
+    from math import gcd
+
     import numpy as np
     import soundfile as sf
+    from scipy.signal import resample_poly
     from piper_tts import PiperVoice
     from piper_tts.config import SynthesisConfig
 
@@ -68,12 +74,14 @@ def main() -> int:
     total = 0
     for name, text in phrases().items():
         chunks = list(voice.synthesize(text, syn_config=config))
-        rate = chunks[0].sample_rate
+        rate = chunks[0].sample_rate  # the voice's own rate (22.05 kHz)
         audio = np.concatenate([c.audio_float_array for c in chunks])
+        g = gcd(SAMPLE_RATE, rate)
+        audio = resample_poly(audio, SAMPLE_RATE // g, rate // g)
         audio = audio * (PEAK / max(float(np.abs(audio).max()), 1e-6))
-        pad = np.zeros(int(rate * PAD_SECONDS), dtype=audio.dtype)
-        path = out / f"{name}.ogg"
-        sf.write(path, np.concatenate([pad, audio, pad]), rate, format="OGG", subtype="VORBIS")
+        pad = np.zeros(int(SAMPLE_RATE * PAD_SECONDS), dtype=audio.dtype)
+        path = out / f"{name}.wav"
+        sf.write(path, np.concatenate([pad, audio, pad]), SAMPLE_RATE, format="WAV", subtype="PCM_16")
         total += path.stat().st_size
         print(f"{path.name}: {text}")
     print(f"{len(phrases())} clips, {total // 1024} KB")

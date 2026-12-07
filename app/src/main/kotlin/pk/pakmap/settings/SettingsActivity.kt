@@ -52,6 +52,10 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.btn_settings_close).setOnClickListener { finish() }
         findViewById<View>(R.id.btn_settings_reset).setOnClickListener { confirmReset() }
         list = findViewById(R.id.settings_list)
+        // Version in the title, so it is clear which build is installed in the car.
+        @Suppress("DEPRECATION")
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
+        if (version != null) findViewById<TextView>(R.id.settings_title).text = getString(R.string.settings_title_version, version)
         tabs = findViewById(R.id.settings_tabs)
         tab = savedInstanceState?.getString(KEY_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: lastTab
         render()
@@ -102,7 +106,7 @@ class SettingsActivity : Activity() {
             Tab.NAVIGATION -> navigationRows(s)
             Tab.MAP -> mapRows(s)
             Tab.TRIPS -> toggle(R.string.set_record_trips, s.recordTrips) { v -> update { it.copy(recordTrips = v) } }
-            Tab.HEAD_UNIT -> headUnitRows()
+            Tab.HEAD_UNIT -> headUnitRows(s)
             Tab.PHONE -> phoneRows(s)
         }
     }
@@ -118,6 +122,7 @@ class SettingsActivity : Activity() {
         stepper(R.string.set_voice_repeat, s.voiceRepeatSec, 3, 60, 1, "s") { v -> update { it.copy(voiceRepeatSec = v) } }
         toggle(R.string.set_built_in_voice, s.builtInVoice) { v -> update { it.copy(builtInVoice = v) } }
         note(R.string.set_built_in_voice_hint)
+        toggle(R.string.set_duck_music, s.duckMusicForVoice) { v -> update { it.copy(duckMusicForVoice = v) } }
         toggle(R.string.set_prefer_map_limits, s.preferMapSpeedLimits) { v -> update { it.copy(preferMapSpeedLimits = v) } }
     }
 
@@ -165,7 +170,14 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun headUnitRows() {
+    private fun headUnitRows(s: DriveSettings) {
+        toggle(R.string.set_auto_start, s.autoStart) { v -> update { it.copy(autoStart = v) } }
+        if (s.autoStart) {
+            toggle(R.string.set_auto_start_wake, s.autoStartOnWake) { v -> update { it.copy(autoStartOnWake = v) } }
+            stepper(R.string.set_auto_start_delay, s.autoStartDelaySec, 0, 30, 1, "s") { v -> update { it.copy(autoStartDelaySec = v) } }
+        }
+        note(R.string.set_auto_start_hint)
+        section(R.string.set_section_tools)
         row(R.string.set_device_report, text(getString(R.string.set_camera_check_go), 16f, R.color.route, bold = true))
             .setOnClickListener { startActivity(android.content.Intent(this, DeviceReportActivity::class.java)) }
         row(R.string.set_mcu_listen, text(getString(R.string.set_camera_check_go), 16f, R.color.route, bold = true))

@@ -15,6 +15,9 @@
          no offline map is installed; tile requests reveal the map area being viewed to the server. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Open the map by itself when the head unit boots (Settings → Head unit). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Camera check (Settings): tests whether the head unit's rear/front/cabin cameras can be used. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -49,6 +52,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Auto start: boot (incl. vendor quick-boot) and wake from standby (screen unlocked). -->
+        <receiver
+            android:name=".autostart.AutoStartReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".settings.McuListenActivity"

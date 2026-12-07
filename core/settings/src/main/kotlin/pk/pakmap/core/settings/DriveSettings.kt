@@ -21,6 +21,8 @@ data class DriveSettings(
     val overspeedVoice: Boolean = true,
     /** Speak warnings with PakMap's recorded voice (works without a text-to-speech engine). */
     val builtInVoice: Boolean = true,
+    /** Lower music/radio while the voice speaks. Off: on many head units the switch clicks. */
+    val duckMusicForVoice: Boolean = false,
     /** Use limits signed in the map (OSM maxspeed) when available, else the defaults below. */
     val preferMapSpeedLimits: Boolean = true,
     val limits: SpeedLimitSettings = SpeedLimitSettings(),
@@ -55,6 +57,14 @@ data class DriveSettings(
 
     // --- Trips ---
     val recordTrips: Boolean = true,
+
+    // --- Start-up ---
+    /** Open PakMap by itself when the head unit boots (instead of pressing the navigation button). */
+    val autoStart: Boolean = true,
+    /** Also when the unit wakes from standby (ignition on): many head units sleep instead of rebooting. */
+    val autoStartOnWake: Boolean = true,
+    /** Seconds to wait first, so the unit's own start-up apps (Bluetooth, launcher) don't cover the map. */
+    val autoStartDelaySec: Int = 4,
 )
 
 /** Default speed limits per road type (km/h), used when the map has no signed limit. */

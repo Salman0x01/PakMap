@@ -68,6 +68,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_title_version">Settings  ·  PakMap %1$s</string>
     <string name="set_on">ON</string>
     <string name="set_off">OFF</string>
     <string name="set_reset">Reset</string>
@@ -83,6 +84,7 @@
     <string name="set_overspeed_beep">Warning beep</string>
     <string name="set_built_in_voice">Use PakMap\'s own voice</string>
     <string name="set_built_in_voice_hint">Recorded voice built into the app — works even if the head unit has no text-to-speech (then you would only hear beeps). Off: the head unit\'s own text-to-speech.</string>
+    <string name="set_duck_music">Lower music while the voice speaks</string>
     <string name="set_overspeed_voice">Spoken warning</string>
     <string name="set_prefer_map_limits">Use signed limits from the map when known</string>
     <string name="set_tab_limits">Speed limits</string>
@@ -158,6 +160,11 @@
     <string name="mcu_mark_d">D</string>
     <string name="mcu_mark_lights">LIGHTS</string>
     <string name="mcu_mark_button">BUTTON</string>
+    <string name="set_auto_start">Open PakMap automatically when the car starts</string>
+    <string name="set_auto_start_wake">Also when the head unit wakes from standby</string>
+    <string name="set_auto_start_delay">Wait before opening</string>
+    <string name="set_auto_start_hint">Opens the map after the head unit boots, and (if on) when it wakes up as the ignition comes on — most head units sleep instead of rebooting. The wait lets the unit\'s own start-up apps (Bluetooth) open first so they don\'t cover the map. The navigation button still works too.</string>
+    <string name="set_section_tools">Tools</string>
     <string name="set_device_report">Head unit report (full system info)</string>
     <string name="report_save">Save to USB</string>
     <string name="report_collecting">Collecting information…</string>

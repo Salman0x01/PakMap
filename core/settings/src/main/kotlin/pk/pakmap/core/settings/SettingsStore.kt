@@ -25,6 +25,7 @@ class SettingsStore(context: Context) {
             overspeedBeep = bool("overspeed_beep", d.overspeedBeep),
             overspeedVoice = bool("overspeed_voice", d.overspeedVoice),
             builtInVoice = bool("built_in_voice", d.builtInVoice),
+            duckMusicForVoice = bool("duck_music", d.duckMusicForVoice),
             preferMapSpeedLimits = bool("prefer_map_limits", d.preferMapSpeedLimits),
             limits = SpeedLimitSettings(
                 motorway = int("limit_motorway", l.motorway, LIMIT_RANGE),
@@ -60,6 +61,9 @@ class SettingsStore(context: Context) {
             phoneAppPackage = prefs.getString("phone_app", null)?.takeIf { it.isNotBlank() },
             highlightedPlaces = prefs.getStringSet("highlighted_places", null)?.toSet() ?: d.highlightedPlaces,
             recordTrips = bool("record_trips", d.recordTrips),
+            autoStart = bool("auto_start", d.autoStart),
+            autoStartOnWake = bool("auto_start_wake", d.autoStartOnWake),
+            autoStartDelaySec = int("auto_start_delay", d.autoStartDelaySec, AUTO_START_DELAY_RANGE),
         )
     }
 
@@ -75,6 +79,7 @@ class SettingsStore(context: Context) {
             .putBoolean("overspeed_beep", s.overspeedBeep)
             .putBoolean("overspeed_voice", s.overspeedVoice)
             .putBoolean("built_in_voice", s.builtInVoice)
+            .putBoolean("duck_music", s.duckMusicForVoice)
             .putBoolean("prefer_map_limits", s.preferMapSpeedLimits)
             .putInt(KEY_LIMITS_REV, LIMITS_REV)
             .putInt("limit_motorway", s.limits.motorway)
@@ -104,6 +109,9 @@ class SettingsStore(context: Context) {
             .putString("phone_app", s.phoneAppPackage)
             .putStringSet("highlighted_places", s.highlightedPlaces)
             .putBoolean("record_trips", s.recordTrips)
+            .putBoolean("auto_start", s.autoStart)
+            .putBoolean("auto_start_wake", s.autoStartOnWake)
+            .putInt("auto_start_delay", s.autoStartDelaySec)
             .apply()
     }
 
@@ -130,5 +138,6 @@ class SettingsStore(context: Context) {
         const val FILE = "pakmap_settings"
         val LIMIT_RANGE = 10..160
         val ONLINE_CACHE_RANGE_MB = 50..4000
+        val AUTO_START_DELAY_RANGE = 0..60
     }
 }

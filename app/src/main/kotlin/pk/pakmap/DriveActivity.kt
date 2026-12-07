@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
@@ -42,7 +43,7 @@ import pk.pakmap.nav.NoRoadNames
 import java.io.File
 import pk.pakmap.feature.map.MapController.MapStyle
 import pk.pakmap.feature.map.MapController.ViewMode
-import pk.pakmap.feature.map.alert.AlertSound
+import pk.pakmap.feature.map.alert.AlertAudio
 import pk.pakmap.feature.map.road.OverspeedMonitor
 import pk.pakmap.feature.map.road.RoadInfo
 import pk.pakmap.feature.map.road.RoadLookup
@@ -82,7 +83,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
     private lateinit var mapController: MapController
     private lateinit var tripStore: BackgroundTripStore
     private lateinit var tripRecorder: TripRecorder
-    private lateinit var alertSound: AlertSound
+    private lateinit var alertAudio: AlertAudio
     private lateinit var speaker: Speaker
     private lateinit var builtInVoice: BuiltInVoice
     private lateinit var guidanceVoice: GuidanceVoice
@@ -138,9 +139,9 @@ class DriveActivity : Activity(), GpsSource.Listener {
         prefs = Prefs(this)
         files = PakMapFiles(this)
         gps = GpsSource(this).apply { seedHeading(prefs.lastHeading()) }
-        alertSound = AlertSound()
-        speaker = Speaker(this)
-        builtInVoice = BuiltInVoice(this)
+        alertAudio = AlertAudio(this)
+        speaker = Speaker(this) { alertAudio.beep() }
+        builtInVoice = BuiltInVoice(this, alertAudio)
         guidanceVoice = GuidanceVoice(speaker)
         val db = PakMapDatabase.get(this)
         tripStore = BackgroundTripStore(TripDao(db))
@@ -194,11 +195,10 @@ class DriveActivity : Activity(), GpsSource.Listener {
         tripStore.shutdown()
         session?.close()
         speaker.close()
-        builtInVoice.close()
         search?.close()
         roadLookup?.close()
         onlineClient?.close()
-        alertSound.close()
+        alertAudio.close()
         mapController.onDestroy()
         super.onDestroy()
     }
@@ -233,6 +233,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
         overspeed.voiceMs = s.voiceRepeatSec * 1000L
         mapController.autoRecenterMs = s.autoRecenterSec * 1000L
         mapController.recenterResetsZoom = s.recenterAutoZoom
+        alertAudio.duckOthersForVoice = s.duckMusicForVoice
         updateMiniMap()
         findViewById<View>(R.id.btn_phone).visibility = if (s.phoneAppPackage != null) View.VISIBLE else View.GONE
         guidanceVoice.enabled = s.voiceGuidance
@@ -336,7 +337,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
         val speak = alert.voice && settings.overspeedVoice && limit != null
         if (speak) sayOverspeed(limit!!)
         // With the voice off, its turn becomes a beep so the rhythm still escalates.
-        if (settings.overspeedBeep && (alert.beep || (alert.voice && !speak))) alertSound.overspeed()
+        if (settings.overspeedBeep && (alert.beep || (alert.voice && !speak))) alertAudio.beep()
         overspeedFrame.visibility = if (overspeed.isOverspeed) View.VISIBLE else View.GONE
         speedGauge.setSpeed(fix.speedKmh.roundToInt(), overspeed.isOverspeed)
     }
@@ -501,6 +502,16 @@ class DriveActivity : Activity(), GpsSource.Listener {
         badge.visibility = View.VISIBLE
         ui.removeCallbacks(hideZoom)
         ui.postDelayed(hideZoom, ZOOM_BADGE_MS)
+        // The ◎ button keeps showing the zoom ("2×") until it is back at the automatic zoom.
+        (recenterButton as TextView).apply {
+            if (z.isAuto || ZoomLabel.isOne(z.factor)) {
+                setText(R.string.btn_recenter)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, RECENTER_ICON_SP)
+            } else {
+                text = ZoomLabel.factor(z.factor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, RECENTER_ZOOM_SP)
+            }
+        }
     }
 
     private fun updateMiniMap() {
@@ -782,6 +793,9 @@ class DriveActivity : Activity(), GpsSource.Listener {
         private const val BYTES_PER_MB = 1024L * 1024L
         /** How long the zoom readout stays after the last zoom change. */
         private const val ZOOM_BADGE_MS = 2_000L
+        /** ◎ button text sizes: the icon, or the zoom factor ("1.41×" must fit the round button). */
+        private const val RECENTER_ICON_SP = 20f
+        private const val RECENTER_ZOOM_SP = 13f
         /** Places framed with the car when a place type is picked. */
         private const val OVERVIEW_PLACES = 5
 

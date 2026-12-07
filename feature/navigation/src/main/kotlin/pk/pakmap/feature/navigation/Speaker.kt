@@ -2,7 +2,6 @@ package pk.pakmap.feature.navigation
 
 import android.content.Context
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,10 +13,11 @@ import java.util.Locale
 /**
  * Speaks prompts with the head unit's own text-to-speech engine (offline; Android 6 units
  * usually ship Pico TTS). While speaking it asks other audio (radio/music) to duck, and gives
- * focus back afterwards. If no engine is available it falls back to a short beep; the
- * instruction is still shown on screen.
+ * focus back afterwards. If no engine is available it calls [fallbackBeep] (the app's shared
+ * alert player, so beeps never open audio tracks of their own); the instruction is still shown
+ * on screen.
  */
-class Speaker(context: Context) : Announcer, AutoCloseable {
+class Speaker(context: Context, private val fallbackBeep: () -> Unit) : Announcer, AutoCloseable {
 
     private val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val main = Handler(Looper.getMainLooper())
@@ -52,7 +52,6 @@ class Speaker(context: Context) : Announcer, AutoCloseable {
     override fun close() {
         stopSpeaking()
         tts.shutdown()
-        beepThread?.quitSafely()
     }
 
     private fun stopSpeaking() {
@@ -81,30 +80,11 @@ class Speaker(context: Context) : Announcer, AutoCloseable {
         audio.abandonAudioFocus(focusListener)
     }
 
-    /** Fallback when there is no TTS engine; the audio track is released right away. */
-    /** Fallback beep, on its own thread: opening audio can block and must never freeze the UI. */
-    private var beepThread: android.os.HandlerThread? = null
-    private val beepHandler: android.os.Handler by lazy {
-        android.os.Handler(android.os.HandlerThread("pakmap-speaker-beep").also { it.start(); beepThread = it }.looper)
-    }
-
-    private fun beep() {
-        beepHandler.post {
-            val tone = try {
-                ToneGenerator(AudioManager.STREAM_MUSIC, BEEP_VOLUME)
-            } catch (e: RuntimeException) {
-                return@post
-            }
-            tone.startTone(ToneGenerator.TONE_PROP_ACK, BEEP_MS)
-            beepHandler.postDelayed({ tone.release() }, BEEP_MS + 300L)
-        }
-    }
+    private fun beep() = fallbackBeep()
 
     private companion object {
         const val TAG = "PakMap"
         const val UTTERANCE_PREFIX = "pakmap-"
-        const val BEEP_MS = 300
-        const val BEEP_VOLUME = 80
         const val SPEECH_RATE = 0.95f
     }
 }

@@ -22,7 +22,7 @@ Tiles from **OpenFreeMap** (https://openfreemap.org, free, no key) — © OpenMa
 recoloured with PakMap's palettes.
 
 ## Built-in voice
-`app/src/main/assets/voice/*.ogg` were generated with Piper TTS (GPL-3.0, run on a PC only) and the voice
+`app/src/main/assets/voice/*.wav` were generated with Piper TTS (GPL-3.0, run on a PC only) and the voice
 "en_US-ljspeech-high" (rhasspy/piper-voices, MIT), trained on the LJ Speech dataset (public
 domain, https://keithito.com/LJ-Speech-Dataset/). See `tools/voice/make_voice_clips.py`.
 

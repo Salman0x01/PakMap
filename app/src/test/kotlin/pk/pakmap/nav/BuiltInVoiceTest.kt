@@ -11,7 +11,7 @@ class BuiltInVoiceTest {
 
     @Test
     fun `clip name follows the generator's naming`() {
-        assertEquals("speed_limit_70.ogg", BuiltInVoice.speedWarningClip(70))
+        assertEquals("speed_limit_70.wav", BuiltInVoice.speedWarningClip(70))
     }
 
     @Test
