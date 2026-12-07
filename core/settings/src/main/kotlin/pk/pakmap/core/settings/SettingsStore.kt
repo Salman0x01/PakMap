@@ -58,6 +58,7 @@ class SettingsStore(context: Context) {
             textSize = enumValue("text_size", d.textSize),
             autoRecenterSec = int("auto_recenter", d.autoRecenterSec, 0..120),
             recenterAutoZoom = bool("recenter_auto_zoom", d.recenterAutoZoom),
+            maxZoom = int("max_zoom", d.maxZoom, MAX_ZOOM_RANGE),
             phoneAppPackage = prefs.getString("phone_app", null)?.takeIf { it.isNotBlank() },
             highlightedPlaces = prefs.getStringSet("highlighted_places", null)?.toSet() ?: d.highlightedPlaces,
             recordTrips = bool("record_trips", d.recordTrips),
@@ -106,6 +107,7 @@ class SettingsStore(context: Context) {
             .putString("text_size", s.textSize.name)
             .putInt("auto_recenter", s.autoRecenterSec)
             .putBoolean("recenter_auto_zoom", s.recenterAutoZoom)
+            .putInt("max_zoom", s.maxZoom)
             .putString("phone_app", s.phoneAppPackage)
             .putStringSet("highlighted_places", s.highlightedPlaces)
             .putBoolean("record_trips", s.recordTrips)
@@ -139,5 +141,6 @@ class SettingsStore(context: Context) {
         val LIMIT_RANGE = 10..160
         val ONLINE_CACHE_RANGE_MB = 50..4000
         val AUTO_START_DELAY_RANGE = 0..60
+        val MAX_ZOOM_RANGE = 18..25
     }
 }

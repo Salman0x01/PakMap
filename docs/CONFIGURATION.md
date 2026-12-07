@@ -82,6 +82,7 @@ All: range 10–160, step 5. Keys `limit_<name>`.
 | Night colours | Auto | Auto / Day / Night | `night_mode` | Auto switches at sunset/sunrise for your position |
 | Return to car view after | 8 s | 0–60 (0 = off) | `auto_recenter` | After panning, follow the car again when untouched this long while driving |
 | ◎ returns to automatic zoom | ON | on / off | `recenter_auto_zoom` | ON: ◎ goes back to the speed-based zoom (readout "1× AUTO"). OFF: ◎ keeps your zoom. The ◎ button shows the current zoom ("2×") whenever it is not the automatic one |
+| Closest zoom | 23 | 18–25 | `max_zoom` | How far + / pinch zoom in (any mode). 21 ≈ a few houses, 22 ≈ one building, 23 ≈ part of a roof; 24–25 show only a few metres of ground |
 | 3D buildings | ON | on / off | `buildings_3d` | Extruded buildings (offline overlay and online) |
 | Keep the car on the road | ON | on / off | `snap_to_road` | Draws the car on the matched road (corrects 10–40 m GPS drift); needs the offline map |
 | Radar mini-map | ON | on / off | `show_minimap` | GTA-style radar; needs the offline map file |
@@ -267,7 +268,7 @@ Named constants for behaviour that rarely needs changing (change, then rebuild):
 | `NEARBY_REFRESH_M` | `DriveActivity` | 1000 m | Driving distance before place badges refresh |
 | `ZOOM_BADGE_MS` | `DriveActivity` | 2 s | Zoom readout visible time |
 | `GPS_LOST_MS` | `DriveActivity` | 5 s | No fix this long → "GPS lost" |
-| `MAX_ZOOM`, `MAX_TILT` | `MapController` | 22, 88° | Camera limits (street-level cockpit view) |
+| `MAX_ZOOM`, `MAX_TILT` | `MapController` | 25, 88° | Engine ceiling for the *Closest zoom* setting; tilt limit |
 | `BUILDINGS_MIN_ZOOM`, `OVERLAY_MIN_ZOOM` | `MapController` | 15, 14 | 3D buildings / overlay maps appear from these zooms |
 | `CONNECT_TIMEOUT_S`, `READ_TIMEOUT_S` | `OnlineMapClient` | 10 s, 20 s | Online map network timeouts |
 | `DURATION_MS` | `McuListenActivity` | 3 min | MCU listen recording length |

@@ -42,6 +42,8 @@ data class DriveSettings(
     val autoRecenterSec: Int = 8,
     /** The ◎ button goes back to the automatic (speed-based) zoom; off keeps the driver's zoom. */
     val recenterAutoZoom: Boolean = true,
+    /** Closest zoom level + / pinch can reach (21 ≈ a few houses, 23 ≈ one roof, 25 = engine maximum). */
+    val maxZoom: Int = 23,
     /** Draw the car on the nearest matching road instead of the raw (often offset) GPS point. */
     val snapToRoad: Boolean = true,
     /** GTA-style radar map in the corner. */

@@ -233,6 +233,7 @@ class DriveActivity : Activity(), GpsSource.Listener {
         overspeed.voiceMs = s.voiceRepeatSec * 1000L
         mapController.autoRecenterMs = s.autoRecenterSec * 1000L
         mapController.recenterResetsZoom = s.recenterAutoZoom
+        mapController.maxZoom = s.maxZoom
         alertAudio.duckOthersForVoice = s.duckMusicForVoice
         updateMiniMap()
         findViewById<View>(R.id.btn_phone).visibility = if (s.phoneAppPackage != null) View.VISIBLE else View.GONE

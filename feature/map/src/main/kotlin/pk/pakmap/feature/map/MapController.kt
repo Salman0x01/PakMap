@@ -179,7 +179,7 @@ class MapController(private val mapView: MapView) {
         if (radar != null && radarMap != null) radarSource = RadarSource(radarMap) // its own reader thread
 
         // Zoom past the engine's default 20 so the cockpit camera can sit at street level.
-        map.viewport().setMaxZoomLevel(MAX_ZOOM)
+        map.viewport().setMaxZoomLevel(maxZoom)
         val baseLayer = map.setBaseMap(source).also { this.baseLayer = it }
         // 3D buildings from zoom 15 (VTM default is 17 — too late for a driving view).
         baseBuildings = buildingLayer(baseLayer).also { map.layers().add(it) }
@@ -221,7 +221,7 @@ class MapController(private val mapView: MapView) {
     }
 
     private fun buildingLayer(layer: VectorTileLayer) =
-        BuildingLayer(map, layer, BUILDINGS_MIN_ZOOM, map.viewport().maxZoomLevel, false, false)
+        BuildingLayer(map, layer, BUILDINGS_MIN_ZOOM, MAX_ZOOM, false, false)
 
     /** [base] (if any) plus [overlays]; overlays only carry street-level detail, never read at overview zooms. */
     private fun multiSource(overlays: List<MapFileTileSource>, base: MapFileTileSource?) = MultiMapFileTileSource().apply {
@@ -273,6 +273,18 @@ class MapController(private val mapView: MapView) {
         updateCarVisibility()
         scheduleFrame()
     }
+
+    /**
+     * Closest zoom the driver can reach (setting; at most [MAX_ZOOM]). 21 shows a few houses,
+     * 23 part of one roof; beyond that only a few metres of ground fill the screen.
+     */
+    var maxZoom = DEFAULT_MAX_ZOOM
+        set(value) {
+            field = value.coerceIn(MIN_ZOOM + 1, MAX_ZOOM)
+            map.viewport().setMaxZoomLevel(field)
+            zoomOffset = zoomOffset.coerceAtMost(field - autoZoom(shownSpeedKmh)) // nothing hidden beyond the new limit
+            scheduleFrame()
+        }
 
     /** ◎ goes back to the automatic, speed-based zoom (false: keep the driver's zoom offset). */
     var recenterResetsZoom = true
@@ -600,18 +612,21 @@ class MapController(private val mapView: MapView) {
     private val calmZoom = CalmZoom()
 
     private fun followZoom(speedKmh: Float): Double =
-        (autoZoom(speedKmh) + zoomOffset).coerceIn(MIN_ZOOM.toDouble(), MAX_ZOOM.toDouble())
+        (autoZoom(speedKmh) + zoomOffset).coerceIn(MIN_ZOOM.toDouble(), maxZoom.toDouble())
 
     private fun zoomBy(delta: Double) {
         lastTouchMs = nowMs() // user is interacting: postpone auto recenter
         if (isFollowing) {
-            zoomOffset = (zoomOffset + delta).coerceIn(MIN_ZOOM_OFFSET, MAX_ZOOM_OFFSET)
+            // Limited by the zoom levels themselves (not a fixed number of steps from auto), and
+            // kept inside them so + / − at the edge never builds up invisible extra steps.
+            val auto = autoZoom(shownSpeedKmh)
+            zoomOffset = (zoomOffset + delta).coerceIn(MIN_ZOOM - auto, maxZoom - auto)
             scheduleFrame()
             reportZoom(followZoom(shownSpeedKmh))
         } else {
             map.animator().animateZoom(MODE_ANIM_MS, 2.0.pow(delta), 0f, 0f)
             map.getMapPosition(position)
-            reportZoom((ln(position.scale) / ln(2.0) + delta).coerceIn(MIN_ZOOM.toDouble(), MAX_ZOOM.toDouble()))
+            reportZoom((ln(position.scale) / ln(2.0) + delta).coerceIn(MIN_ZOOM.toDouble(), maxZoom.toDouble()))
         }
     }
 
@@ -797,7 +812,9 @@ class MapController(private val mapView: MapView) {
         private const val TWIST_START_DEG = 12f
 
         private const val MIN_ZOOM = 6
-        private const val MAX_ZOOM = 22
+        /** Engine ceiling for [maxZoom] (VTM scale 2^25, ~5 m across the screen). Engine default is 20. */
+        const val MAX_ZOOM = 25
+        const val DEFAULT_MAX_ZOOM = 23
 
         private const val TPP_TILT = 60f
         /** Engine default is 65°; the cockpit needs a near-horizontal, street-level camera. */
@@ -828,8 +845,6 @@ class MapController(private val mapView: MapView) {
         private const val SCALE_PROBE_M = 10.0
         const val DEFAULT_AUTO_RECENTER_MS = 8_000L
         private const val AUTO_RECENTER_MIN_KMH = 5f
-        private const val MIN_ZOOM_OFFSET = -6.0
-        private const val MAX_ZOOM_OFFSET = 3.0
         private const val WHEEL_STEP = 0.5
         private const val MIN_TILT_FOR_REAR = 20f
         private const val REAR_SPRITE_MAX_ANGLE = 35f

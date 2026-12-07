@@ -341,7 +341,7 @@ build options for everything: **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)**
 | Speed alerts | warn on/off · tolerance (km/h) · beep on/off · beep interval up to 10 / 10–20 / over 20 km/h over · spoken warning on/off · voice interval · use signed limits from the map |
 | Speed limits | motorway · national highway · ramps · main roads · secondary · local · residential · service · living streets |
 | Navigation | voice guidance · re-route automatically · avoid tolls · avoid motorways |
-| Map | map source (Auto / Offline / Online) · online map storage (MB) · default view (3D / Driver seat / 2D) · night colours (Auto / Day / Night) · auto-return to car after N s · ◎ returns to automatic zoom · 3D buildings · keep the car on the road · radar mini-map · map text size |
+| Map | map source (Auto / Offline / Online) · online map storage (MB) · default view (3D / Driver seat / 2D) · night colours (Auto / Day / Night) · auto-return to car after N s · ◎ returns to automatic zoom · closest zoom (18–25) · 3D buildings · keep the car on the road · radar mini-map · map text size |
 | Trips | record trips automatically |
 | Head unit | open automatically when the car starts · also on wake from standby · wait before opening · head-unit report · listen to MCU · camera check |
 | Phone | CarPlay / phone app for the 📱 button |

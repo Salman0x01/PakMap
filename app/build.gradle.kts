@@ -16,8 +16,8 @@ android {
 
     defaultConfig {
         applicationId = "pk.pakmap"
-        versionCode = 23
-        versionName = "0.7.1"
+        versionCode = 24
+        versionName = "0.7.2"
     }
 
     signingConfigs {

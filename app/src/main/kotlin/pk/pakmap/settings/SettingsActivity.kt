@@ -162,6 +162,7 @@ class SettingsActivity : Activity() {
         }
         stepper(R.string.set_auto_recenter, s.autoRecenterSec, 0, 60, 2, "s") { v -> update { it.copy(autoRecenterSec = v) } }
         toggle(R.string.set_recenter_auto_zoom, s.recenterAutoZoom) { v -> update { it.copy(recenterAutoZoom = v) } }
+        stepper(R.string.set_max_zoom, s.maxZoom, 18, 25, 1, "") { v -> update { it.copy(maxZoom = v) } }
         toggle(R.string.set_buildings, s.buildings3d) { v -> update { it.copy(buildings3d = v) } }
         toggle(R.string.set_snap_to_road, s.snapToRoad) { v -> update { it.copy(snapToRoad = v) } }
         toggle(R.string.set_minimap, s.showMiniMap) { v -> update { it.copy(showMiniMap = v) } }

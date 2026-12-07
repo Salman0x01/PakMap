@@ -201,6 +201,7 @@ Map data © OpenStreetMap contributors (ODbL). Map files: mapsforge.org.
     <string name="set_map_source_offline">Offline</string>
     <string name="set_map_source_online">Online</string>
     <string name="set_map_source_hint">Auto uses the offline map, or the online map (OpenFreeMap, updated weekly) when none is installed. Online needs Wi-Fi; places already seen stay available offline.</string>
+    <string name="set_max_zoom">Closest zoom (21 = houses, 23 = one roof, 25 = max)</string>
     <string name="set_recenter_auto_zoom">◎ returns to automatic zoom (follows speed)</string>
     <string name="zoom_auto">AUTO</string>
     <string name="zoom_level">zoom %1$.1f</string>
